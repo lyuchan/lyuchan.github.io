@@ -1,0 +1,80 @@
+body {
+    background-color: #0a0a0a;
+    color: #ffffff;
+    font-family: 'Arial', 'Microsoft JhengHei', sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+h1 {
+    font-size: 3rem;
+    margin-bottom: 3rem;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+    font-weight: normal;
+    letter-spacing: 0.1em;
+}
+
+.countdown-container {
+    display: flex;
+    gap: 3rem;
+    align-items: center;
+}
+
+.countdown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+.digit-container {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.label {
+    font-size: 1.5rem;
+    opacity: 0.8;
+    letter-spacing: 0.2em;
+}
+
+.flip-card {
+    position: relative;
+    width: 70px;
+    height: 100px;
+    background: linear-gradient(to bottom, #2a2a2a, #1a1a1a);
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    font-weight: bold;
+    color: #fff;
+}
+
+/* 響應式設計 */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 2rem;
+    }
+
+    .countdown-container {
+        gap: 1.5rem;
+    }
+
+    .flip-card {
+        width: 50px;
+        height: 75px;
+        font-size: 3rem;
+    }
+
+    .label {
+        font-size: 1rem;
+    }
+}
