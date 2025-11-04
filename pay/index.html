@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <title>付款資訊 - 王律承</title>
+    <style>
+        .payment-section {
+            margin-top: 40px;
+        }
+
+        @media (max-width: 480px) {
+            .payment-section {
+                margin-top: 30px;
+            }
+        }
+
+        .payment-section h2 {
+            font-size: 28px;
+            color: #ffffff;
+            margin-bottom: 20px;
+            position: relative;
+            display: inline-block;
+        }
+
+        @media (max-width: 480px) {
+            .payment-section h2 {
+                font-size: 24px;
+                margin-bottom: 15px;
+            }
+        }
+
+        .payment-section h2:after {
+            content: '';
+            position: absolute;
+            width: 50%;
+            height: 3px;
+            background: linear-gradient(90deg, #fdbb2d, transparent);
+            bottom: -5px;
+            left: 0;
+        }
+
+        .payment-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .payment-container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .payment-card {
+            background: rgba(51, 51, 51, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(253, 187, 45, 0.1);
+            text-align: center;
+        }
+
+        .payment-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            background: rgba(51, 51, 51, 0.9);
+            border-color: rgba(253, 187, 45, 0.3);
+        }
+
+        @media (max-width: 480px) {
+            .payment-card {
+                padding: 20px;
+            }
+
+            .payment-card:hover {
+                transform: translateY(-3px);
+            }
+        }
+
+        .payment-card-icon {
+            background: linear-gradient(135deg, rgba(253, 187, 45, 0.2), rgba(178, 31, 31, 0.2));
+            color: #fdbb2d;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 36px;
+            border: 2px solid rgba(253, 187, 45, 0.3);
+        }
+
+        @media (max-width: 480px) {
+            .payment-card-icon {
+                width: 60px;
+                height: 60px;
+                font-size: 28px;
+                margin-bottom: 15px;
+            }
+        }
+
+        .payment-card h3 {
+            color: #ffffff;
+            font-size: 22px;
+            margin-bottom: 20px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .payment-card h3:after {
+            content: '';
+            position: absolute;
+            width: 60%;
+            height: 2px;
+            background: linear-gradient(90deg, #fdbb2d, transparent);
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @media (max-width: 480px) {
+            .payment-card h3 {
+                font-size: 20px;
+                margin-bottom: 15px;
+            }
+        }
+
+        .bank-info {
+            margin: 20px 0;
+        }
+
+        .bank-info-item {
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(253, 187, 45, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #fdbb2d;
+        }
+
+        .bank-info-label {
+            color: #fdbb2d;
+            font-size: 14px;
+            margin-bottom: 5px;
+            display: block;
+            font-weight: 500;
+        }
+
+        .bank-info-value {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 500;
+            word-break: break-all;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .bank-info-value:hover {
+            color: #fdbb2d;
+        }
+
+        .copy-btn {
+            background: rgba(253, 187, 45, 0.2);
+            color: #fdbb2d;
+            border: 1px solid rgba(253, 187, 45, 0.3);
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .copy-btn:hover {
+            background: rgba(253, 187, 45, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(253, 187, 45, 0.2);
+        }
+
+        .copy-btn.copied {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: rgba(76, 175, 80, 0.3);
+            color: #4caf50;
+        }
+
+        .qr-code-container {
+            margin-top: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .qr-code-placeholder {
+            width: 250px;
+            height: 250px;
+            background: rgba(253, 187, 45, 0.1);
+            border: 2px dashed rgba(253, 187, 45, 0.3);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fdbb2d;
+            margin-bottom: 15px;
+        }
+
+        .qr-code-placeholder i {
+            font-size: 48px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        .qr-code-placeholder span {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .qr-code-image {
+            width: 250px;
+            height: 250px;
+            border-radius: 10px;
+            border: 2px solid rgba(253, 187, 45, 0.3);
+            padding: 10px;
+            background: #ffffff;
+            margin-bottom: 15px;
+            object-fit: contain;
+            display: none;
+        }
+
+        .qr-code-image.show {
+            display: block;
+        }
+
+        .qr-code-hint {
+            color: #e0e0e0;
+            font-size: 13px;
+            opacity: 0.8;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 480px) {
+
+            .qr-code-placeholder,
+            .qr-code-image {
+                width: 200px;
+                height: 200px;
+            }
+
+            .qr-code-placeholder i {
+                font-size: 36px;
+            }
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #fdbb2d;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(253, 187, 45, 0.1);
+            border: 1px solid rgba(253, 187, 45, 0.3);
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-top: 30px;
+        }
+
+        .back-link:hover {
+            background: rgba(253, 187, 45, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(253, 187, 45, 0.2);
+        }
+
+        @media (max-width: 480px) {
+            .back-link {
+                padding: 8px 16px;
+                font-size: 13px;
+                margin-top: 20px;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(76, 175, 80, 0.95);
+            color: #ffffff;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 480px) {
+            .toast {
+                right: 10px;
+                left: 10px;
+                top: 10px;
+                padding: 12px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>我的付款方式</h1>
+            <div class="subtitle">請選擇以下方式進行付款，若非贊助請告知我付款後五碼，謝謝</div>
+        </header>
+
+        <main class="main-content">
+            <section class="payment-section">
+                <div class="payment-container">
+                    <!-- iPASS MONEY 卡片 -->
+                    <div class="payment-card">
+                        <div class="payment-card-icon">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <h3>iPASS MONEY</h3>
+                        <div class="qr-code-container">
+                            <img src="ipassmoney.JPG" alt="iPASS MONEY QR碼" class="qr-code-image show" id="ipassQrCode"
+                                onerror="this.style.display='none'; document.getElementById('ipassPlaceholder').style.display='flex';">
+                            <div class="qr-code-placeholder" id="ipassPlaceholder" style="display: none;">
+                                <i class="fas fa-qrcode"></i>
+                                <span>QR 碼載入失敗</span>
+                            </div>
+                            <p class="qr-code-hint">
+                                <i class="fas fa-info-circle"></i>
+                                請使用 iPASS MONEY 掃描此 QR 碼進行付款
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 郵局帳號卡片 -->
+                    <div class="payment-card">
+                        <div class="payment-card-icon">
+                            <i class="fas fa-university"></i>
+                        </div>
+                        <h3>郵局帳號</h3>
+                        <div class="bank-info">
+                            <div class="bank-info-item">
+                                <span class="bank-info-label">郵局代碼</span>
+                                <span class="bank-info-value" id="bankCode">700</span>
+                            </div>
+                            <div class="bank-info-item">
+                                <span class="bank-info-label">帳號</span>
+                                <span class="bank-info-value" id="accountNumber">00316330003500</span>
+                            </div>
+                        </div>
+                       
+                        <div class="qr-code-container" style="margin-top: 25px;">
+                            <img src="post.png" alt="郵局付款QR碼" class="qr-code-image show" id="postQrCode"
+                                onerror="this.style.display='none'; document.getElementById('postPlaceholder').style.display='flex';">
+                            <div class="qr-code-placeholder" id="postPlaceholder" style="display: none;">
+                                <i class="fas fa-qrcode"></i>
+                                <span>QR 碼載入失敗</span>
+                            </div>
+                            <p class="qr-code-hint">
+                                <i class="fas fa-info-circle"></i>
+                                請使用郵局 APP 或 台灣Pay 掃描此 QR 碼進行付款
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center;">
+                    <a href="../index.html" class="back-link">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>返回首頁</span>
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div class="social-links">
+                <a href="https://www.instagram.com/lyuchan0831/" title="Instagram" aria-label="Instagram連結"><i
+                        class="fab fa-instagram"></i></a>
+                <a href="https://www.facebook.com/profile.php?id=100015250785911" title="Facebook"
+                    aria-label="Facebook連結"><i class="fab fa-facebook"></i></a>
+                <a href="https://t.me/lyuchanwang" title="Telegram" aria-label="Telegram連結"><i
+                        class="fab fa-telegram"></i></a>
+                <a href="https://github.com/lyuchan" title="GitHub" aria-label="GitHub連結"><i
+                        class="fab fa-github"></i></a>
+                <a href="https://www.youtube.com/channel/UCEjkbez05P4NR3x453tX5sA" title="YouTube"
+                    aria-label="YouTube連結"><i class="fab fa-youtube"></i></a>
+                <a href="mailto:david12312330@gmail.com" title="Email" aria-label="Email連結"><i
+                        class="fas fa-envelope"></i></a>
+            </div>
+            <p>© 2025 王律承 (Lyuchan Wang). All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- 提示訊息 -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage">已複製到剪貼簿</span>
+    </div>
+
+    <script>
+        // 檢查QR碼圖片是否存在
+        window.addEventListener('load', function () {
+            // 檢查 iPASS MONEY QR碼
+            const ipassQrCode = document.getElementById('ipassQrCode');
+            const ipassPlaceholder = document.getElementById('ipassPlaceholder');
+
+            ipassQrCode.addEventListener('error', function () {
+                this.style.display = 'none';
+                ipassPlaceholder.style.display = 'flex';
+            });
+
+            ipassQrCode.addEventListener('load', function () {
+                this.classList.add('show');
+                ipassPlaceholder.style.display = 'none';
+            });
+
+            // 檢查郵局 QR碼
+            const postQrCode = document.getElementById('postQrCode');
+            const postPlaceholder = document.getElementById('postPlaceholder');
+
+            postQrCode.addEventListener('error', function () {
+                this.style.display = 'none';
+                postPlaceholder.style.display = 'flex';
+            });
+
+            postQrCode.addEventListener('load', function () {
+                this.classList.add('show');
+                postPlaceholder.style.display = 'none';
+            });
+        });
+
+        // 複製帳號資訊
+        function copyAccountInfo() {
+            const bankCode = document.getElementById('bankCode').textContent;
+            const accountNumber = document.getElementById('accountNumber').textContent;
+
+            const accountInfo = `郵局代碼：${bankCode}\n帳號：${accountNumber}`;
+
+            // 使用 Clipboard API 複製
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(accountInfo).then(function () {
+                    showToast('已複製帳號資訊到剪貼簿');
+                    const copyBtn = event.target.closest('.copy-btn');
+                    if (copyBtn) {
+                        copyBtn.classList.add('copied');
+                        copyBtn.innerHTML = '<i class="fas fa-check"></i><span>已複製</span>';
+                        setTimeout(() => {
+                            copyBtn.classList.remove('copied');
+                            copyBtn.innerHTML = '<i class="fas fa-copy"></i><span>複製帳號資訊</span>';
+                        }, 2000);
+                    }
+                }).catch(function (err) {
+                    console.error('複製失敗:', err);
+                    fallbackCopy(accountInfo);
+                });
+            } else {
+                // 降級方案
+                fallbackCopy(accountInfo);
+            }
+        }
+
+        // 降級複製方案
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            textArea.style.top = '-999999px';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('已複製帳號資訊到剪貼簿');
+                const copyBtn = event.target.closest('.copy-btn');
+                if (copyBtn) {
+                    copyBtn.classList.add('copied');
+                    copyBtn.innerHTML = '<i class="fas fa-check"></i><span>已複製</span>';
+                    setTimeout(() => {
+                        copyBtn.classList.remove('copied');
+                        copyBtn.innerHTML = '<i class="fas fa-copy"></i><span>複製帳號資訊</span>';
+                    }, 2000);
+                }
+            } catch (err) {
+                console.error('複製失敗:', err);
+                showToast('複製失敗，請手動複製', 'error');
+            } finally {
+                document.body.removeChild(textArea);
+            }
+        }
+
+        // 顯示提示訊息
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = toast.querySelector('i');
+
+            toastMessage.textContent = message;
+
+            if (type === 'error') {
+                toast.style.background = 'rgba(244, 67, 54, 0.95)';
+                toastIcon.className = 'fas fa-exclamation-circle';
+            } else {
+                toast.style.background = 'rgba(76, 175, 80, 0.95)';
+                toastIcon.className = 'fas fa-check-circle';
+            }
+
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 點擊帳號資訊可複製
+        document.querySelectorAll('.bank-info-value').forEach(item => {
+            item.addEventListener('click', function () {
+                const text = this.textContent;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(() => {
+                        showToast('已複製到剪貼簿');
+                    });
+                } else {
+                    fallbackCopy(text);
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
