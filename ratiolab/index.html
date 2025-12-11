@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圖片尺寸轉換工具</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>圖片尺寸轉換工具</h1>
+            <p>一個純前端且安全快速的圖片尺寸轉換工具</p>
+            <p>所有圖片都會在您的瀏覽器中處理，不會上傳到任何伺服器</p>
+        </header>
+
+        <main>
+            <!-- 圖片上傳區域 -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="fileInput" accept="image/*" hidden>
+                    <div class="upload-content">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p>點擊或拖放圖片到此處</p>
+                        <span class="upload-hint">支援 JPG, PNG, GIF, WebP</span>
+                    </div>
+                </div>
+                <div class="image-info" id="imageInfo" style="display: none;">
+                    <span id="originalSize"></span>
+                </div>
+            </section>
+
+            <!-- 控制面板 -->
+            <section class="controls-section">
+                <div class="control-group">
+                    <label>尺寸/比例設定</label>
+                    <div class="dimension-controls">
+                        <div class="preset-ratios">
+                            <button class="ratio-btn" data-ratio="16:9">16:9</button>
+                            <button class="ratio-btn" data-ratio="9:16">9:16</button>
+                            <button class="ratio-btn" data-ratio="1:1">1:1</button>
+                            <button class="ratio-btn" data-ratio="4:3">4:3</button>
+                            <button class="ratio-btn" data-ratio="3:4">3:4</button>
+                            <button class="ratio-btn" data-ratio="21:9">21:9</button>
+                        </div>
+                        <div class="custom-dimensions">
+                            <div class="dimension-input-group">
+                                <label>自訂尺寸</label>
+                                <div class="input-row">
+                                    <input type="number" id="customWidth" placeholder="寬度" min="1">
+                                    <span>×</span>
+                                    <input type="number" id="customHeight" placeholder="高度" min="1">
+                                    <span>px</span>
+                                </div>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="lockRatio">
+                                    <span>鎖定比例</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>處理模式</label>
+                    <div class="mode-buttons">
+                        <button class="mode-btn active" data-mode="fill">裁切</button>
+                        <button class="mode-btn" data-mode="blur">霧化背景</button>
+                        <button class="mode-btn" data-mode="solid">特定背景顏色</button>
+                    </div>
+                </div>
+
+                <div class="control-group" id="advancedOptions" style="display: none;">
+                    <label>進階選項</label>
+                    <div class="advanced-controls">
+                        <div class="color-picker-group" id="colorPickerGroup" style="display: none;">
+                            <label>背景顏色</label>
+                            <input type="color" id="bgColor" value="#ffffff">
+                            <input type="text" id="bgColorText" value="#ffffff" placeholder="#ffffff">
+                        </div>
+                        <div class="blur-control-group" id="blurControlGroup" style="display: none;">
+                            <label>模糊強度</label>
+                            <input type="range" id="blurIntensity" min="0" max="50" value="20">
+                            <span id="blurValue">20</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Canvas 預覽區域 -->
+            <section class="preview-section">
+                <div class="preview-container">
+                    <canvas id="previewCanvas"></canvas>
+                    <div class="canvas-info" id="canvasInfo"></div>
+                </div>
+            </section>
+
+            <!-- 下載按鈕 -->
+            <section class="download-section">
+                <div class="download-controls">
+                    <select id="exportFormat">
+                        <option value="png">PNG</option>
+                        <option value="jpg">JPG</option>
+                    </select>
+                    <button id="downloadBtn" class="download-btn" disabled>下載圖片</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div class="social-links">
+                <a href="https://lyuchan.com" title="網站" aria-label="網站連結"><i class="fas fa-globe"></i></a>
+                <a href="https://www.instagram.com/lyuchan0831/" title="Instagram" aria-label="Instagram連結"><i
+                        class="fab fa-instagram"></i></a>
+                <a href="https://www.facebook.com/profile.php?id=100015250785911" title="Facebook"
+                    aria-label="Facebook連結"><i class="fab fa-facebook"></i></a>
+                <a href="https://t.me/lyuchanwang" title="Telegram" aria-label="Telegram連結"><i
+                        class="fab fa-telegram"></i></a>
+                <a href="https://github.com/lyuchan" title="GitHub" aria-label="GitHub連結"><i
+                        class="fab fa-github"></i></a>
+                <a href="https://www.youtube.com/channel/UCEjkbez05P4NR3x453tX5sA" title="YouTube"
+                    aria-label="YouTube連結"><i class="fab fa-youtube"></i></a>
+                <a href="mailto:david12312330@gmail.com" title="Email" aria-label="Email連結"><i
+                        class="fas fa-envelope"></i></a>
+            </div>
+            <p>© 2025 王律承 (Lyuchan Wang). All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
