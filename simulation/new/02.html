@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丙級室配第二題：互動教學版 (正逆轉詳解)</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", "Segoe UI", sans-serif;
+            background-color: #eef2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            user-select: none;
+        }
+
+        /* --- 教學引導看板 (新增核心) --- */
+        .guide-board {
+            width: 800px;
+            background: linear-gradient(135deg, #fff, #f9f9f9);
+            border-left: 6px solid #0056b3;
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.5s;
+        }
+        .guide-title {
+            font-size: 1.1em; font-weight: bold; color: #0056b3; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .guide-text {
+            font-size: 1.25em; color: #222; line-height: 1.6; font-weight: bold;
+        }
+        .guide-hint {
+            font-size: 1em; color: #555; margin-top: 8px; font-style: normal;
+            background-color: #f0f4f8; padding: 8px; border-radius: 4px; border-left: 3px solid #888;
+        }
+        
+        /* 關鍵字樣式 */
+        .hl-fwd { color: #fff; background: #0088cc; padding: 2px 6px; border-radius: 3px; }
+        .hl-rev { color: #000; background: #ffcc00; padding: 2px 6px; border-radius: 3px; }
+        .hl-safe { color: #008000; background: #f0fff0; padding: 2px 6px; border-radius: 3px; }
+        .hl-warn { color: #d00000; background: #fff0f0; padding: 2px 6px; border-radius: 3px; }
+
+        /* --- 既有樣式 --- */
+        .main-container { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
+        
+        .control-box {
+            width: 420px; height: 480px;
+            background-color: #d6d6d2;
+            border: 1px solid #999; border-right: 6px solid #666; border-bottom: 6px solid #666;
+            border-radius: 4px; box-shadow: 10px 10px 30px rgba(0,0,0,0.4);
+            position: relative; padding: 20px; box-sizing: border-box;
+        }
+        .label-sticker { position: absolute; top: 25px; left: 50%; transform: translateX(-50%); background: #003366; color: white; padding: 5px 15px; font-size: 16px; border-radius: 2px; font-weight: bold; width: 70%; text-align: center; }
+        .handle { position: absolute; top: 200px; left: 15px; width: 25px; height: 100px; background: linear-gradient(to right, #333, #666, #333); border-radius: 4px; }
+
+        .lights-row { position: absolute; top: 100px; left: 0; width: 100%; display: flex; justify-content: space-evenly; padding-left: 50px; padding-right: 30px; box-sizing: border-box; }
+        .comp-wrapper { display: flex; flex-direction: column; align-items: center; width: 60px; }
+        
+        .pilot-light { width: 45px; height: 45px; border-radius: 50%; border: 4px solid #888; background-color: #333; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5); transition: background-color 0.1s; }
+        .pl-green.on { background-color: #00ff00; box-shadow: 0 0 20px #00ff00; }
+        .pl-red.on { background-color: #ff0000; box-shadow: 0 0 20px #ff0000; }
+        
+        .buzzer-face { width: 45px; height: 45px; border-radius: 50%; border: 4px solid #555; background: repeating-radial-gradient(#333, #333 3px, #111 4px, #111 6px); }
+        .buzzer-face.on { border-color: red; animation: shake 0.1s infinite; }
+        
+        .tag-label { background: #eebb00; color: #000; padding: 2px 6px; font-size: 11px; font-weight: bold; margin-bottom: 5px; border: 1px solid #997700; }
+
+        .buttons-row { position: absolute; bottom: 80px; left: 0; width: 100%; display: flex; justify-content: space-evenly; padding-left: 50px; padding-right: 30px; box-sizing: border-box; }
+        .push-btn { width: 50px; height: 50px; border-radius: 50%; border: 4px solid #777; cursor: pointer; box-shadow: 4px 4px 8px rgba(0,0,0,0.5); position: relative; }
+        .push-btn:active { transform: scale(0.92); box-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .btn-blue { background-color: #0088cc; } .btn-yellow { background-color: #ddbb00; } .btn-red { background-color: #cc0000; }
+
+        .sim-panel { width: 320px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .motor-container { width: 150px; height: 150px; background: #eee; border-radius: 50%; margin: 20px auto; border: 5px solid #444; position: relative; display: flex; align-items: center; justify-content: center; }
+        .motor-rotor { width: 120px; height: 12px; background: #333; border-radius: 5px; position: absolute; }
+        .motor-rotor::after { content: ""; position: absolute; width: 12px; height: 120px; background: #333; left: 54px; top: -54px; border-radius: 5px; }
+        .motor-center { width: 20px; height: 20px; background: #888; border-radius: 50%; z-index: 2; }
+        
+        @keyframes spin-cw { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes spin-ccw { 0% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
+        .spin-fwd { animation: spin-cw 0.5s linear infinite; }
+        .spin-rev { animation: spin-ccw 0.5s linear infinite; }
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .thry-control { margin-top: 15px; padding: 10px; background: #fff0f0; border: 1px solid #ffcccc; border-radius: 4px; display: flex; align-items: center; }
+        .thry-control input { width: 20px; height: 20px; margin-right: 10px; cursor: pointer; }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+    <div class="guide-board">
+        <div class="guide-title">
+            <span>💡 動作原理詳解</span>
+            <span id="system-status-badge" style="background:#ddd; font-size:0.8em; padding:2px 8px; border-radius:10px; font-weight:normal;">待機中</span>
+        </div>
+        <div id="guide-message" class="guide-text"></div>
+        <div id="guide-hint" class="guide-hint"></div>
+    </div>
+
+    <div class="main-container">
+        <div class="control-box">
+            <div class="label-sticker">第二題：單相感應電動機正逆轉控制</div>
+            <div class="handle"></div>
+
+            <div class="lights-row">
+                <div class="comp-wrapper">
+                    <div class="tag-label">GL</div>
+                    <div id="light-gl" class="pilot-light pl-green"></div>
+                </div>
+                <div class="comp-wrapper">
+                    <div class="tag-label">RL1 (正)</div>
+                    <div id="light-rl1" class="pilot-light pl-red"></div>
+                </div>
+                <div class="comp-wrapper">
+                    <div class="tag-label">RL2 (逆)</div>
+                    <div id="light-rl2" class="pilot-light pl-red"></div>
+                </div>
+                <div class="comp-wrapper">
+                    <div class="tag-label">BZ</div>
+                    <div id="buzzer" class="buzzer-face"></div>
+                </div>
+            </div>
+
+            <div class="buttons-row">
+                <div class="comp-wrapper">
+                    <div id="btn-fwd" class="push-btn btn-blue" onmousedown="pressFWD()" onmouseup="releaseBtn()"></div>
+                    <div class="tag-label" style="margin-top:5px;">FWD</div>
+                </div>
+                <div class="comp-wrapper">
+                    <div id="btn-rev" class="push-btn btn-yellow" onmousedown="pressREV()" onmouseup="releaseBtn()"></div>
+                    <div class="tag-label" style="margin-top:5px;">REV</div>
+                </div>
+                <div class="comp-wrapper">
+                    <div id="btn-off" class="push-btn btn-red" onmousedown="pressOFF()" onmouseup="releaseBtn()"></div>
+                    <div class="tag-label" style="margin-top:5px;">OFF</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sim-panel">
+            <h4 style="margin:0; text-align:center;">馬達模擬 (Motor)</h4>
+            <div class="motor-container">
+                <div id="rotor" class="motor-rotor"></div>
+                <div class="motor-center"></div>
+            </div>
+            
+            <div class="thry-control">
+                <input type="checkbox" id="thry-sw" onchange="runLogic()">
+                <label for="thry-sw" style="font-weight:bold; color:#d00000; cursor:pointer;">模擬 TH-RY 過載跳脫</label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 系統核心狀態
+        let sys = { mcf: false, mcr: false, thry: false };
+
+        // 音效
+        let audioCtx, osc, gain, isBuzzing=false, buzzInt;
+        function initAudio() { if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+        function beep(on) {
+            if(!audioCtx) return;
+            if(on && !isBuzzing) {
+                osc=audioCtx.createOscillator(); gain=audioCtx.createGain();
+                osc.type='square'; osc.frequency.value=800;
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); isBuzzing=true;
+                buzzInt=setInterval(()=>{ if(gain) gain.gain.setTargetAtTime(gain.gain.value>0.01?0:0.1, audioCtx.currentTime, 0.05); }, 200);
+            } else if(!on && isBuzzing) {
+                if(osc){osc.stop();osc.disconnect();} clearInterval(buzzInt); isBuzzing=false;
+            }
+        }
+
+        // 按鈕操作
+        function pressFWD() {
+            if (sys.thry) return;
+            if (sys.mcr) {
+                // 觸發互鎖警告
+                runLogic("warn-interlock-rev"); 
+                return;
+            }
+            sys.mcf = true;
+            runLogic();
+        }
+
+        function pressREV() {
+            if (sys.thry) return;
+            if (sys.mcf) {
+                // 觸發互鎖警告
+                runLogic("warn-interlock-fwd");
+                return;
+            }
+            sys.mcr = true;
+            runLogic();
+        }
+
+        function pressOFF() {
+            sys.mcf = false;
+            sys.mcr = false;
+            runLogic();
+        }
+
+        function releaseBtn() { }
+
+        // 核心邏輯
+        function runLogic(warningType = null) {
+            sys.thry = document.getElementById('thry-sw').checked;
+
+            if(sys.thry) {
+                sys.mcf = false;
+                sys.mcr = false;
+            }
+
+            // 狀態判斷
+            let bz = sys.thry;
+            let rl1 = sys.mcf; 
+            let rl2 = sys.mcr; 
+            let gl = (!sys.mcf && !sys.mcr) && (!sys.thry);
+
+            // 更新畫面
+            updateView(rl1, rl2, gl, bz);
+            updateGuide(warningType, rl1, rl2, gl, bz);
+        }
+
+        // 更新文字看板 (重點修正區域)
+        function updateGuide(warningType, rl1, rl2, gl, bz) {
+            const elMsg = document.getElementById('guide-message');
+            const elHint = document.getElementById('guide-hint');
+            const elBadge = document.getElementById('system-status-badge');
+
+            let msg = "";
+            let hint = "";
+            let badge = "正常";
+            let badgeColor = "#ddd";
+
+            // 1. 過載優先
+            if (sys.thry) {
+                msg = "<span class='hl-warn'>積熱電驛(TH-RY)動作，主電路斷開，蜂鳴器響</span>";
+                hint = "⚠️ 故障狀態：馬達過載。必須排除故障並復歸 TH-RY 才能操作。";
+                badge = "過載跳脫"; badgeColor = "#ffeb3b";
+            }
+            // 2. 互鎖警告 (由按鈕觸發)
+            else if (warningType === "warn-interlock-rev") {
+                // 逆轉中按下正轉
+                msg = "<span class='hl-warn'>⚠️ 互鎖保護生效：MCR的b接點斷開，MCF無法激磁</span>";
+                hint = "因為目前正在「逆轉」運轉中，為了防止短路，正轉迴路已被切斷。請先按 OFF。";
+                badge = "逆轉中"; badgeColor = "#ffcc00";
+            }
+            else if (warningType === "warn-interlock-fwd") {
+                // 正轉中按下逆轉
+                msg = "<span class='hl-warn'>⚠️ 互鎖保護生效：MCF的b接點斷開，MCR無法激磁</span>";
+                hint = "因為目前正在「正轉」運轉中，為了防止短路，逆轉迴路已被切斷。請先按 OFF。";
+                badge = "正轉中"; badgeColor = "#00bfff";
+            }
+            // 3. 正常運作狀態
+            else {
+                if (sys.mcf) {
+                    msg = "<span class='hl-fwd'>MCF激磁，RL1亮，GL熄滅，馬達正轉</span>";
+                    hint = "⚡ 自保持運作中。此時若按下 REV，將因互鎖保護而無效。";
+                    badge = "正轉中"; badgeColor = "#00bfff";
+                } else if (sys.mcr) {
+                    msg = "<span class='hl-rev'>MCR激磁，RL2亮，GL熄滅，馬達逆轉</span>";
+                    hint = "⚡ 自保持運作中。此時若按下 FWD，將因互鎖保護而無效。";
+                    badge = "逆轉中"; badgeColor = "#ffcc00";
+                } else {
+                    msg = "<span class='hl-safe'>MCF/MCR皆消磁，紅燈熄，綠燈亮</span>";
+                    hint = "⏹️ 待機模式：NC接點導通使綠燈亮起。請按 FWD 或 REV 啟動。";
+                    badge = "待機停止"; badgeColor = "#ddd";
+                }
+            }
+
+            elMsg.innerHTML = msg;
+            elHint.innerHTML = hint;
+            elBadge.innerText = badge;
+            elBadge.style.backgroundColor = badgeColor;
+        }
+
+        function updateView(rl1, rl2, gl, bz) {
+            document.getElementById('light-gl').className = "pilot-light pl-green" + (gl ? " on" : "");
+            document.getElementById('light-rl1').className = "pilot-light pl-red" + (rl1 ? " on" : "");
+            document.getElementById('light-rl2').className = "pilot-light pl-red" + (rl2 ? " on" : "");
+            document.getElementById('buzzer').className = "buzzer-face" + (bz ? " on" : "");
+
+            beep(bz);
+
+            let rotor = document.getElementById('rotor');
+            rotor.className = "motor-rotor";
+            if (sys.mcf) rotor.classList.add("spin-fwd");
+            else if (sys.mcr) rotor.classList.add("spin-rev");
+        }
+
+        runLogic();
+    </script>
+</body>
+</html>

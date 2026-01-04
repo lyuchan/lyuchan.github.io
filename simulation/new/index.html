@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丙級室內配線模擬軟體</title>
+    <style>
+        :root {
+            --primary-color: #004d40;
+            --hover-color: #00796b;
+            --text-color: #ffffff;
+            --bg-color: #263238;
+            --card-bg: #37474f;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: "Microsoft JhengHei", "Segoe UI", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden; /* 防止捲軸 */
+        }
+
+        /* --- 啟動頁面 (Overlay) --- */
+        #start-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+
+        #start-btn {
+            padding: 20px 50px;
+            font-size: 24px;
+            background-color: var(--primary-color);
+            color: white;
+            border: 2px solid #fff;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 0 20px rgba(0,255,200,0.3);
+        }
+
+        #start-btn:hover {
+            background-color: var(--hover-color);
+            transform: scale(1.1);
+        }
+
+        /* --- 主選單 (置中排列) --- */
+        #menu-container {
+            display: none; /* 初始隱藏 */
+            height: 100%;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1e2a31 0%, #2c3e50 100%);
+        }
+
+        h1 {
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+        }
+
+        .grid-options {
+            display: grid;
+            grid-template-columns: repeat(2, 300px); /* 兩列 */
+            gap: 20px;
+        }
+
+        .option-btn {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid #546e7a;
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 18px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .option-btn:hover {
+            background-color: var(--hover-color);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.4);
+            border-color: #80cbc4;
+        }
+
+        .num-badge {
+            background: rgba(255,255,255,0.1);
+            padding: 5px 12px;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-right: 15px;
+            font-family: monospace;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        /* --- 模擬區 (Iframe) --- */
+        #sim-view {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff;
+            z-index: 500;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* 浮動的返回按鈕 (在模擬畫面中顯示) */
+        #back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 14px;
+            border: 1px solid #fff;
+            z-index: 600;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        #back-btn:hover { opacity: 1; }
+
+        /* RWD 調整 */
+        @media (max-width: 700px) {
+            .grid-options { grid-template-columns: 1fr; width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="margin-bottom:20px; font-size:32px;">丙級室內配線模擬軟體</h1>
+        <p style="color:#aaa; margin-bottom:40px;">請確認瀏覽器允許執行 Javascript</p>
+        <button id="start-btn" onclick="enterApp()">點擊開始 (全螢幕)</button>
+    </div>
+
+    <div id="menu-container">
+        <h1>請選擇模擬試題</h1>
+        <div class="grid-options">
+            <div class="option-btn" onclick="openSim('01.html')"><span class="num-badge">01</span> 手動、自動液面控制</div>
+            <div class="option-btn" onclick="openSim('02.html')"><span class="num-badge">02</span> 正逆轉控制</div>
+            <div class="option-btn" onclick="openSim('03.html')"><span class="num-badge">03</span> 電動機故障警報</div>
+            <div class="option-btn" onclick="openSim('04.html')"><span class="num-badge">04</span> 兩部電動機自動交替</div>
+            <div class="option-btn" onclick="openSim('05.html')"><span class="num-badge">05</span> 簡易昇降機控制</div>
+            <div class="option-btn" onclick="openSim('06.html')"><span class="num-badge">06</span> 近接開關控制</div>
+            <div class="option-btn" onclick="openSim('07.html')"><span class="num-badge">07</span> 備用電源自動切換</div>
+            <div class="option-btn" onclick="openSim('08.html')"><span class="num-badge">08</span> 機械停車場控制</div>
+            <div class="option-btn" onclick="openSim('09.html')"><span class="num-badge">09</span> 瞬間停電再啟動</div>
+            <div class="option-btn" onclick="openSim('10.html')"><span class="num-badge">10</span> 電動鐵捲門控制</div>
+        </div>
+        <div style="margin-top:30px; color:#78909c; font-size:12px;">
+            按 <span style="border:1px solid #78909c; padding:2px 5px; border-radius:4px;">ESC</span> 鍵可縮小視窗 (退出全螢幕)
+        </div>
+    </div>
+
+    <div id="sim-view">
+        <div id="back-btn" onclick="closeSim()">⬅ 返回選單</div>
+        <iframe id="sim-frame" src=""></iframe>
+    </div>
+
+    <script>
+        // 進入軟體並啟動全螢幕
+        function enterApp() {
+            const elem = document.documentElement;
+            
+            // 嘗試請求全螢幕 (需使用者互動觸發)
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(err => {
+                    console.log("全螢幕請求被拒絕或發生錯誤:", err);
+                });
+            } else if (elem.webkitRequestFullscreen) { /* Safari */
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { /* IE11 */
+                elem.msRequestFullscreen();
+            }
+
+            // 切換介面
+            document.getElementById('start-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('menu-container').style.display = 'flex';
+            }, 500);
+        }
+
+        // 開啟特定題目
+        function openSim(filename) {
+            const frame = document.getElementById('sim-frame');
+            const view = document.getElementById('sim-view');
+            
+            frame.src = filename;
+            view.style.display = 'block';
+        }
+
+        // 關閉題目返回選單
+        function closeSim() {
+            const frame = document.getElementById('sim-frame');
+            const view = document.getElementById('sim-view');
+            
+            frame.src = ""; // 清空以停止腳本運行
+            view.style.display = 'none';
+        }
+
+        // 監聽全螢幕狀態改變 (選擇性：若您希望 ESC 退出全螢幕同時做其他介面調整)
+        document.addEventListener("fullscreenchange", function() {
+            if (!document.fullscreenElement) {
+                // 使用者按了 ESC 退出全螢幕
+                // 這裡保持畫面不變，僅視窗變為非全螢幕模式，符合「縮小」的定義
+            }
+        });
+    </script>
+</body>
+</html>

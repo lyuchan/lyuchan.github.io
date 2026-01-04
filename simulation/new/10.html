@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丙級室配第十題：EMS 位置修正</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background-color: #d0d0d0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            user-select: none;
+        }
+        h2 { color: #333; margin-bottom: 5px; text-shadow: 1px 1px 2px white; }
+        .subtitle { font-size: 0.9em; color: #555; margin-bottom: 25px; }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 50px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        /* --- 左側：控制系統總成 --- */
+        .control-system-setup {
+            display: flex; flex-direction: column; gap: 30px; align-items: center;
+        }
+
+        /* 1. 上方儀表板 (燈號) */
+        .indicator-panel {
+            background: linear-gradient(to bottom, #505050, #333333);
+            border: 3px solid #222; border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            padding: 15px 30px; display: flex; gap: 25px;
+            align-items: center; justify-content: center; color: #eee;
+        }
+        .comp-wrapper { display: flex; flex-direction: column; align-items: center; width: 45px; }
+        .tag-label { font-size: 10px; margin-bottom: 5px; color: #ccc; font-weight: bold;}
+
+        .pilot-light {
+            width: 30px; height: 30px; border-radius: 50%; border: 3px solid #777;
+            background-color: #222; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.8);
+            transition: all 0.1s;
+        }
+        .pl-green.on { background-color: #00ff00; box-shadow: 0 0 15px #00ff00; border-color: #fff; }
+        .pl-red.on { background-color: #ff0000; box-shadow: 0 0 15px #ff0000; border-color: #fff; }
+        
+        .buzzer-face {
+            width: 30px; height: 30px; border-radius: 50%; border: 3px solid #777;
+            background: repeating-radial-gradient(#222, #222 2px, #000 3px, #000 5px);
+        }
+        .buzzer-face.on { border-color: red; animation: shake 0.1s infinite; }
+
+        /* 2. 下方操作區 (室內 - EMS - 室外) */
+        .operation-zone {
+            display: flex; gap: 20px; align-items: center; /* 垂直置中 */
+        }
+
+        /* 操作站盒子 */
+        .remote-station-box {
+            background: linear-gradient(to right, #e8e8e8, #d0d0d0);
+            border: 2px solid #999; border-bottom: 4px solid #777;
+            border-radius: 6px; box-shadow: 5px 5px 15px rgba(0,0,0,0.3);
+            padding: 15px 10px; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 70px;
+        }
+        .station-header {
+            font-weight: bold; color: #333; border-bottom: 2px solid #bbb;
+            width: 100%; text-align: center; padding-bottom: 5px; margin-bottom: 5px; font-size: 13px;
+        }
+
+        /* 按鈕樣式 */
+        .push-btn-real {
+            width: 36px; height: 36px; border-radius: 50%; border: 3px solid #666; cursor: pointer;
+            box-shadow: 3px 3px 6px rgba(0,0,0,0.4), inset 2px 2px 5px rgba(255,255,255,0.4);
+            position: relative; top:-2px;
+        }
+        .push-btn-real:active { transform: scale(0.94) translateY(2px); box-shadow: 1px 1px 2px rgba(0,0,0,0.4); }
+        .btn-green { background: radial-gradient(#00cc00, #008800); }
+        .btn-red { background: radial-gradient(#cc0000, #880000); }
+        .btn-yellow { background: radial-gradient(#ddcc00, #aa8800); }
+        .btn-label { font-size: 11px; font-weight:bold; color: #444; margin-top:-5px;}
+
+        /* EMS 獨立區域 (位於中間) */
+        .ems-container {
+            display: flex; flex-direction: column; align-items: center;
+            background: #d6d6d2; padding: 10px; border-radius: 50%;
+            border: 1px solid #aaa; box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        .btn-ems { 
+            width: 45px; height: 45px; border-radius: 50%; border: 4px solid #a00; 
+            background: radial-gradient(#ff0000, #990000); 
+            cursor: pointer; box-shadow: 3px 3px 8px rgba(0,0,0,0.6);
+        }
+        .ems-locked { 
+            transform: scale(0.9); box-shadow: inset 3px 3px 8px rgba(0,0,0,0.6); border-color: #eee; 
+        }
+
+        /* --- 右側：鐵捲門模擬 --- */
+        .sim-panel {
+            width: 280px; background: #fff; padding: 20px; border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; flex-direction: column; align-items: center;
+            border: 1px solid #ccc;
+        }
+
+        .garage-wrapper { position: relative; width: 240px; height: 240px; margin-bottom: 15px; }
+
+        .door-frame {
+            width: 180px; height: 230px;
+            border: 10px solid #555; border-bottom: none;
+            background-color: #eee; position: absolute; left: 0; top: 0;
+            overflow: hidden; box-shadow: inset 3px 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .shutter-slats {
+            width: 100%; height: 50%;
+            background: repeating-linear-gradient(180deg, #ccc, #ccc 10px, #bbb 10px, #bbb 12px);
+            border-bottom: 8px solid #444; position: absolute; top: 0; left: 0;
+            transition: height 0.05s linear;
+        }
+
+        /* 極限開關 */
+        .ls-box {
+            position: absolute; right: 10px; width: 40px; height: 20px;
+            background: #444; color: #fff; font-size: 10px; line-height: 20px; text-align: center;
+            border-radius: 2px; box-shadow: 2px 2px 5px rgba(0,0,0,0.3); z-index: 10;
+        }
+        .ls-box::before { content: ""; position: absolute; left: -10px; top: 8px; width: 10px; height: 4px; background: #888; }
+        .ls-up { top: 10px; }
+        .ls-down { bottom: 10px; }
+        .ls-active { background: #d00000; box-shadow: 0 0 10px red; animation: pulse 0.2s infinite alternate; }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+        .status-box {
+            width: 100%; background: #222; color: #0f0;
+            font-family: monospace; padding: 10px; border-radius: 4px;
+            margin-top: 5px; font-size: 12px; line-height: 1.5;
+        }
+        .thry-control {
+            margin-top: 10px; padding: 8px; width: 100%;
+            background: #fff0f0; border: 1px solid #ffcccc; border-radius: 4px;
+        }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+    <h2>丙級室配第十題：電動鐵捲門 (EMS 置中修正)</h2>
+    <div class="subtitle">依據試題配置：EMS 位於兩處開關中間</div>
+
+    <div class="main-container">
+        
+        <div class="control-system-setup">
+            <div class="indicator-panel">
+                <div class="comp-wrapper"><div class="tag-label">GL(源)</div><div id="light-gl" class="pilot-light pl-green"></div></div>
+                <div class="comp-wrapper"><div class="tag-label">BZ</div><div id="buzzer" class="buzzer-face"></div></div>
+                <div class="comp-wrapper"><div class="tag-label">RL1(上)</div><div id="light-rl1" class="pilot-light pl-red"></div></div>
+                <div class="comp-wrapper"><div class="tag-label">RL2(下)</div><div id="light-rl2" class="pilot-light pl-red"></div></div>
+            </div>
+
+            <div class="operation-zone">
+                <div class="remote-station-box">
+                    <div class="station-header">室內</div>
+                    <div class="push-btn-real btn-green" onmousedown="pressBtn('fwd1')" onmouseup="releaseBtn()"></div><div class="btn-label">上</div>
+                    <div class="push-btn-real btn-red" onmousedown="pressBtn('stop1')" onmouseup="releaseBtn()"></div><div class="btn-label">停</div>
+                    <div class="push-btn-real btn-yellow" onmousedown="pressBtn('rev1')" onmouseup="releaseBtn()"></div><div class="btn-label">下</div>
+                </div>
+
+                <div class="ems-container">
+                    <div class="tag-label" style="color:#d00; margin-bottom:5px; font-weight:bold;">EMS</div>
+                    <div id="btn-ems" class="btn-ems" onclick="toggleEMS()"></div>
+                </div>
+
+                <div class="remote-station-box">
+                    <div class="station-header">室外</div>
+                    <div class="push-btn-real btn-green" onmousedown="pressBtn('fwd2')" onmouseup="releaseBtn()"></div><div class="btn-label">上</div>
+                    <div class="push-btn-real btn-red" onmousedown="pressBtn('stop2')" onmouseup="releaseBtn()"></div><div class="btn-label">停</div>
+                    <div class="push-btn-real btn-yellow" onmousedown="pressBtn('rev2')" onmouseup="releaseBtn()"></div><div class="btn-label">下</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sim-panel">
+            <h4 style="margin:0 0 15px 0; text-align:center; color:#333;">鐵捲門動作</h4>
+            
+            <div class="garage-wrapper">
+                <div class="door-frame">
+                    <div id="shutter" class="shutter-slats" style="height: 50%;"></div>
+                </div>
+                <div id="ls-up" class="ls-box ls-up">LS1/3</div>
+                <div id="ls-down" class="ls-box ls-down">LS2/4</div>
+            </div>
+
+            <div class="thry-control">
+                <input type="checkbox" id="thry">
+                <label for="thry" style="color:#d00000; font-weight:bold; cursor:pointer;">模擬 TH-RY 過載</label>
+            </div>
+
+            <div class="status-box">
+                <div>MCF (上): <span id="st-mcf">OFF</span></div>
+                <div>MCR (下): <span id="st-mcr">OFF</span></div>
+                <div>極限: <span id="st-limit">-</span></div>
+                <div style="margin-top:5px; padding-top:5px; border-top:1px solid #444;">
+                    狀態: <span id="st-msg">待機 (GL亮)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 系統狀態
+        let sys = {
+            ems: false, mcf: false, mcr: false, thry: false,
+            pos: 50, 
+            btn_fwd: false, btn_rev: false, btn_stop: false 
+        };
+
+        let audioCtx, osc, gain, isBuzzing=false;
+        function initAudio() { if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+        function beep(on) {
+            if(!audioCtx) return;
+            if(on && !isBuzzing) {
+                osc=audioCtx.createOscillator(); gain=audioCtx.createGain();
+                osc.type='square'; osc.frequency.value=800;
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); isBuzzing=true;
+            } else if(!on && isBuzzing) {
+                if(osc){osc.stop();osc.disconnect();} isBuzzing=false;
+            }
+        }
+
+        function toggleEMS() {
+            sys.ems = !sys.ems;
+            document.getElementById('btn-ems').className = sys.ems ? "btn-ems ems-locked" : "btn-ems";
+        }
+        function pressBtn(id) {
+            if(id.includes('fwd')) sys.btn_fwd = true;
+            if(id.includes('rev')) sys.btn_rev = true;
+            if(id.includes('stop')) sys.btn_stop = true;
+        }
+        function releaseBtn() { sys.btn_fwd = false; sys.btn_rev = false; sys.btn_stop = false; }
+
+        setInterval(() => {
+            sys.thry = document.getElementById('thry').checked;
+            
+            let hit_up = sys.pos <= 0; 
+            let hit_down = sys.pos >= 100;
+            let circuit_ok = !sys.ems && !sys.thry && !sys.btn_stop;
+
+            if (!circuit_ok) {
+                sys.mcf = false; sys.mcr = false;
+            } else {
+                if (sys.mcf && hit_up) sys.mcf = false;
+                if (sys.btn_fwd && !sys.mcr && !hit_up) sys.mcf = true;
+                
+                if (sys.mcr && hit_down) sys.mcr = false;
+                if (sys.btn_rev && !sys.mcf && !hit_down) sys.mcr = true;
+                
+                if (sys.mcf && sys.mcr) { sys.mcf=false; sys.mcr=false; }
+            }
+
+            if (sys.mcf) sys.pos -= 1.5;
+            if (sys.mcr) sys.pos += 1.5;
+            if(sys.pos < 0) sys.pos = 0; if(sys.pos > 100) sys.pos = 100;
+
+            updateView(hit_up, hit_down);
+        }, 30);
+
+        function updateView(ls_up, ls_down) {
+            let gl = !sys.mcf && !sys.mcr;
+            let rl1 = sys.mcf; let rl2 = sys.mcr; let bz = sys.thry;
+
+            document.getElementById('light-gl').className = "pilot-light pl-green" + (gl ? " on" : "");
+            document.getElementById('light-rl1').className = "pilot-light pl-red" + (rl1 ? " on" : "");
+            document.getElementById('light-rl2').className = "pilot-light pl-red" + (rl2 ? " on" : "");
+            document.getElementById('buzzer').className = "buzzer-face" + (bz ? " on" : "");
+            beep(bz);
+
+            document.getElementById('shutter').style.height = sys.pos + "%";
+            document.getElementById('ls-up').className = "ls-box ls-up" + (ls_up ? " ls-active" : "");
+            document.getElementById('ls-down').className = "ls-box ls-down" + (ls_down ? " ls-active" : "");
+
+            document.getElementById('st-mcf').innerText = sys.mcf ? "ON (捲上)" : "OFF";
+            document.getElementById('st-mcr').innerText = sys.mcr ? "ON (放下)" : "OFF";
+            
+            let limit_txt = "-";
+            if(ls_up) limit_txt = "上極限 (LS1/3) 動作";
+            if(ls_down) limit_txt = "下極限 (LS2/4) 動作";
+            document.getElementById('st-limit').innerText = limit_txt;
+            document.getElementById('st-limit').style.color = (ls_up||ls_down) ? "red" : "#0f0";
+
+            let msg = "待機 (GL亮)"; let color = "#0f0";
+            if (sys.thry) { msg="過載跳脫 (BZ響, GL亮)"; color="red"; }
+            else if (sys.ems) { msg="緊急停止 (EMS)"; color="orange"; }
+            else if (sys.btn_stop) { msg="停止按鈕按下"; color="orange"; }
+            else if (sys.mcf) { msg="捲門上升中 (RL1亮)"; color="#0f0"; }
+            else if (sys.mcr) { msg="捲門下降中 (RL2亮)"; color="#0f0"; }
+            
+            let stMsg = document.getElementById('st-msg');
+            stMsg.innerText = msg; stMsg.style.color = color;
+        }
+    </script>
+</body>
+</html>

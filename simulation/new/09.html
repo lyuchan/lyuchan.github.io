@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>丙級室配第九題：互動教學版 (用語修正)</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", "Segoe UI", sans-serif;
+            background-color: #eef2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            user-select: none;
+        }
+
+        /* --- 教學引導看板 --- */
+        .guide-board {
+            width: 800px;
+            background: linear-gradient(135deg, #fff, #f9f9f9);
+            border-left: 6px solid #0056b3;
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.5s;
+        }
+        .guide-title {
+            font-size: 1.1em; font-weight: bold; color: #0056b3; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .guide-text {
+            font-size: 1.25em; color: #222; line-height: 1.6; font-weight: bold;
+        }
+        .guide-hint {
+            font-size: 1em; color: #555; margin-top: 8px; font-style: normal;
+            background-color: #f0f4f8; padding: 8px; border-radius: 4px; border-left: 3px solid #888;
+        }
+        
+        /* 關鍵字樣式 */
+        .hl-run { color: #fff; background: #28a745; padding: 2px 6px; border-radius: 3px; }
+        .hl-mem { color: #000; background: #ffc107; padding: 2px 6px; border-radius: 3px; }
+        .hl-stop { color: #fff; background: #dc3545; padding: 2px 6px; border-radius: 3px; }
+        .hl-off { color: #fff; background: #6c757d; padding: 2px 6px; border-radius: 3px; }
+        .hl-act { color: #fff; background: #17a2b8; padding: 2px 6px; border-radius: 3px; }
+
+        /* --- 既有樣式 --- */
+        .main-container { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
+        
+        .control-box {
+            width: 420px; height: 480px;
+            background-color: #d6d6d2; border: 1px solid #999;
+            border-right: 6px solid #666; border-bottom: 6px solid #666;
+            border-radius: 4px; box-shadow: 10px 10px 30px rgba(0,0,0,0.4);
+            position: relative; padding: 20px; box-sizing: border-box;
+        }
+        .label-sticker { position: absolute; top: 25px; left: 50%; transform: translateX(-50%); background: #003366; color: white; padding: 5px 15px; font-size: 16px; border-radius: 2px; font-weight: bold; width: 80%; text-align: center; box-shadow: 1px 1px 3px rgba(0,0,0,0.3); }
+
+        /* NFB */
+        .nfb-group { position: absolute; top: 180px; left: 30px; display: flex; flex-direction: column; align-items: center; }
+        .nfb-switch { width: 40px; height: 80px; background: #222; border-radius: 4px; cursor: pointer; border: 2px solid #555; position: relative; box-shadow: 3px 3px 6px rgba(0,0,0,0.4); }
+        .nfb-handle { width: 30px; height: 40px; background: #111; margin: 0 auto; border-radius: 2px; transition: transform 0.15s; box-shadow: inset 1px 1px 3px rgba(255,255,255,0.2); position: relative; top: 2px; }
+        .nfb-on .nfb-handle { transform: translateY(0px); background: #333; border-top: 5px solid #cc0000; }
+        .nfb-off .nfb-handle { transform: translateY(34px); background: #333; border-bottom: 5px solid #00cc00; }
+        .nfb-label { margin-top: 5px; font-size: 12px; font-weight: bold; color: #333; }
+
+        /* Lights */
+        .lights-row { position: absolute; top: 100px; left: 0; width: 100%; display: flex; justify-content: space-evenly; padding-left: 80px; padding-right: 40px; box-sizing: border-box; }
+        .comp-wrapper { display: flex; flex-direction: column; align-items: center; width: 60px; }
+        .pilot-light { width: 45px; height: 45px; border-radius: 50%; border: 4px solid #888; background-color: #333; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5); transition: background-color 0.1s; }
+        .pl-green.on { background-color: #00ff00; box-shadow: 0 0 20px #00ff00; border-color: #666; }
+        .pl-red.on { background-color: #ff0000; box-shadow: 0 0 20px #ff0000; border-color: #666; }
+        .tag-label { background: #eebb00; color: #000; padding: 2px 6px; font-size: 11px; font-weight: bold; margin-bottom: 5px; border: 1px solid #997700; }
+
+        /* Buttons */
+        .buttons-row { position: absolute; bottom: 80px; left: 0; width: 100%; display: flex; justify-content: space-evenly; padding-left: 80px; padding-right: 40px; box-sizing: border-box; }
+        .push-btn { width: 50px; height: 50px; border-radius: 50%; border: 4px solid #777; cursor: pointer; box-shadow: 4px 4px 8px rgba(0,0,0,0.5); position: relative; transition: transform 0.05s; }
+        .push-btn:active { transform: scale(0.92); box-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .btn-green { background-color: #009900; } .btn-red { background-color: #cc0000; }
+
+        /* Sim Panel */
+        .sim-panel { width: 350px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .motor-container { width: 120px; height: 120px; background: #eee; border-radius: 50%; border: 4px solid #444; margin: 10px auto; position: relative; display: flex; align-items: center; justify-content: center; }
+        .motor-rotor { width: 100px; height: 10px; background: #333; border-radius: 5px; position: absolute; }
+        .motor-rotor::after { content: ""; position: absolute; width: 10px; height: 100px; background: #333; left: 45px; top: -45px; border-radius: 5px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .spin { animation: spin 0.5s linear infinite; }
+
+        /* Timer */
+        .timer-display { width: 100%; background: #f9f9f9; border: 1px solid #ccc; padding: 10px; margin-top: 20px; border-radius: 5px; text-align: center; }
+        .timer-bar-bg { width: 100%; height: 15px; background: #ddd; border-radius: 10px; margin-top: 5px; overflow: hidden; }
+        .timer-bar { height: 100%; width: 0%; background: #e74c3c; transition: width 0.1s linear; }
+
+        .thry-control { margin-top: 15px; padding: 10px; background: #fff0f0; border: 1px solid #ffcccc; border-radius: 4px; }
+        .thry-control input { width: 18px; height: 18px; margin-right: 10px; cursor: pointer; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body onclick="initAudio()">
+
+    <div class="guide-board">
+        <div class="guide-title">
+            <span>💡 動作原理詳解</span>
+            <span id="system-status-badge" style="background:#ddd; font-size:0.8em; padding:2px 8px; border-radius:10px; font-weight:normal;">正常</span>
+        </div>
+        <div id="guide-message" class="guide-text"></div>
+        <div id="guide-hint" class="guide-hint"></div>
+    </div>
+
+    <div class="main-container">
+        <div class="control-box">
+            <div class="label-sticker">第九題：單相感應電動機瞬間停電再啟動控制</div>
+            
+            <div class="nfb-group">
+                <div class="nfb-switch nfb-on" id="nfb" onclick="toggleNFB()">
+                    <div class="nfb-handle"></div>
+                </div>
+                <div class="nfb-label">NFB</div>
+            </div>
+
+            <div class="lights-row">
+                <div class="comp-wrapper">
+                    <div class="tag-label">GL (源)</div>
+                    <div id="light-gl" class="pilot-light pl-green"></div>
+                </div>
+                <div class="comp-wrapper">
+                    <div class="tag-label">RL (轉)</div>
+                    <div id="light-rl" class="pilot-light pl-red"></div>
+                </div>
+            </div>
+
+            <div class="buttons-row">
+                <div class="comp-wrapper">
+                    <div id="btn-pb1" class="push-btn btn-green" onmousedown="pressBtn('pb1')" onmouseup="releaseBtn('pb1')"></div>
+                    <div class="tag-label" style="margin-top:5px;">PB1(啟)</div>
+                </div>
+                <div class="comp-wrapper">
+                    <div id="btn-pb2" class="push-btn btn-red" onmousedown="pressBtn('pb2')" onmouseup="releaseBtn('pb2')"></div>
+                    <div class="tag-label" style="margin-top:5px;">PB2(測)</div>
+                </div>
+                <div class="comp-wrapper">
+                    <div id="btn-pb3" class="push-btn btn-red" onmousedown="pressBtn('pb3')" onmouseup="releaseBtn('pb3')"></div>
+                    <div class="tag-label" style="margin-top:5px;">PB3(停)</div>
+                </div>
+            </div>
+            
+            <div style="position:absolute; bottom:10px; right:10px; font-size:10px; color:#666;">* 面板配置依據 9.jpg</div>
+        </div>
+
+        <div class="sim-panel">
+            <h4 style="margin:0 0 10px 0; text-align:center;">狀態監控</h4>
+            
+            <div class="motor-container">
+                <div id="rotor" class="motor-rotor"></div>
+            </div>
+
+            <div class="timer-display">
+                <div style="font-weight:bold; color:#555;">TR 記憶時間 (Off-Delay)</div>
+                <div class="timer-bar-bg">
+                    <div id="tr-bar" class="timer-bar"></div>
+                </div>
+                <div style="font-size:11px; margin-top:5px; color:#666;">
+                    剩餘時間: <span id="tr-val">0.0</span> 秒 (斷電後倒數)
+                </div>
+            </div>
+
+            <div class="thry-control">
+                <div style="display:flex; align-items:center;">
+                    <input type="checkbox" id="thry">
+                    <label for="thry" style="color:#d00000; font-weight:bold;">模擬 TH-RY 過載</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 系統狀態
+        let sys = {
+            nfb: true,     // 總電源
+            mc: false,     // 馬達
+            thry: false,   // 過載
+            
+            // X2 手動停止標記 (PB3觸發)
+            manual_stop: false, 
+
+            // 計時器 (Off-Delay)
+            tr_val: 0,     
+            tr_max: 5000,
+            
+            pb1: false, pb2: false, pb3: false
+        };
+
+        let audioCtx;
+        function initAudio() { if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+
+        // 操作
+        function toggleNFB() {
+            sys.nfb = !sys.nfb;
+            document.getElementById('nfb').className = sys.nfb ? "nfb-switch nfb-on" : "nfb-switch nfb-off";
+            
+            if(!sys.nfb) {
+                sys.mc = false;
+                sys.manual_stop = false; // 斷電後 X2 釋放
+                // 斷電後 TR 繼續計時(倒數)，模擬物理特性
+            }
+        }
+        function pressBtn(id) { 
+            sys[id] = true;
+            if (id === 'pb3') sys.manual_stop = true; // X2 激磁
+            if (id === 'pb1') sys.manual_stop = false; // PB1 解除閉鎖
+        }
+        function releaseBtn(id) { sys[id] = false; }
+
+        // 物理迴圈
+        let lastTime = Date.now();
+        
+        setInterval(() => {
+            let now = Date.now();
+            let dt = now - lastTime;
+            lastTime = now;
+
+            sys.thry = document.getElementById('thry').checked;
+
+            // 1. TR 充放電邏輯
+            if (sys.mc && sys.nfb && !sys.pb2 && !sys.thry) {
+                sys.tr_val = sys.tr_max; // 充電 (瞬時閉合)
+            } else {
+                // 放電 (Off-Delay)
+                if (sys.tr_val > 0) {
+                    sys.tr_val -= dt;
+                    if (sys.tr_val < 0) sys.tr_val = 0;
+                }
+            }
+            let tr_contact = (sys.tr_val > 0);
+
+            // 2. MC 控制邏輯
+            if (!sys.nfb || sys.pb2 || sys.manual_stop || sys.thry) {
+                sys.mc = false;
+            } else {
+                // 啟動條件：手動 PB1 或 自動 TR (復電時)
+                let start_req = sys.pb1 || tr_contact;
+                if (start_req) {
+                    sys.mc = true;
+                }
+            }
+
+            updateView(tr_contact);
+            updateGuide(tr_contact);
+
+        }, 50);
+
+        function updateGuide(tr_active) {
+            const elMsg = document.getElementById('guide-message');
+            const elHint = document.getElementById('guide-hint');
+            const elBadge = document.getElementById('system-status-badge');
+
+            let msg = "";
+            let hint = "";
+            let badge = "正常";
+            let badgeColor = "#ddd";
+            let badgeTextColor = "#000";
+
+            // 1. 過載
+            if (sys.thry) {
+                msg = "<span class='hl-stop'>積熱電驛 (TH-RY) 動作</span> → 主電路跳脫";
+                hint = "⚠️ MC 失磁，TR 線圈斷電，系統停機。";
+                badge = "過載"; badgeColor = "#dc3545"; badgeTextColor = "#fff";
+            }
+            // 2. 手動停止 (PB3 / X2)
+            else if (sys.manual_stop) {
+                msg = "PB3 按下 → <span class='hl-stop'>X2 激磁</span> (閉鎖) → 切斷自動控制迴路";
+                hint = "🔒 安全機制：手動停機後，即使復電 TR 接點閉合，電流也被 X2 切斷，防止意外再啟動。";
+                badge = "閉鎖中"; badgeColor = "#d9534f"; badgeTextColor = "#fff";
+            }
+            // 3. 電源中斷 (NFB OFF 或 PB2)
+            else if (!sys.nfb || sys.pb2) {
+                if (tr_active) {
+                    msg = "⚠️ <span class='hl-mem'>斷電記憶中</span>：TR線圈失磁，但 8-6 接點延遲保持閉合";
+                    hint = "⏳ Off-Delay 特性：電容放電中。若此刻復電，電流將通過 8-6 接點重啟 MC。";
+                    badge = "記憶中"; badgeColor = "#ffc107"; badgeTextColor = "#000";
+                } else {
+                    msg = "<span class='hl-off'>記憶失效</span>：時間到，TR(8-6) 接點跳開";
+                    hint = "⏹️ 停電過久，Off-Delay 結束。復電後需手動按 PB1 才能啟動。";
+                    badge = "已重置"; badgeColor = "#6c757d"; badgeTextColor = "#fff";
+                }
+            }
+            // 4. 正常運轉 (Startup / Running)
+            else if (sys.mc) {
+                // 如果是剛啟動(PB1按下)，或剛復電
+                if (sys.pb1) {
+                    msg = "PB1按下 → <span class='hl-run'>MC激磁</span> → <span class='hl-act'>TR激磁</span> → TR(8-6)瞬時閉合";
+                    hint = "⚡ 啟動順序：MC 自保持建立，TR 線圈通電並『瞬間』閉合接點 (為斷電記憶做準備)。";
+                } else {
+                    // 穩態運轉
+                    msg = "運轉中：MC, X1, TR 皆激磁 (TR 8-6 保持導通)";
+                    hint = "✅ 系統正常。TR 電容充飽電，隨時準備在斷電時提供延遲記憶。";
+                }
+                badge = "運轉中"; badgeColor = "#28a745"; badgeTextColor = "#fff";
+            }
+            // 5. 待機
+            else {
+                msg = "<span class='hl-act'>系統待機</span> (GL 亮)";
+                hint = "請按 PB1 啟動馬達。";
+                badge = "待機"; badgeColor = "#17a2b8"; badgeTextColor = "#fff";
+            }
+
+            elMsg.innerHTML = msg;
+            elHint.innerHTML = hint;
+            elBadge.innerText = badge;
+            elBadge.style.backgroundColor = badgeColor;
+            elBadge.style.color = badgeTextColor;
+        }
+
+        function updateView(tr_active) {
+            let pwr_on = sys.nfb && !sys.pb2; 
+            let gl = pwr_on && !sys.mc && !sys.thry;
+            let rl = pwr_on && sys.mc;
+
+            document.getElementById('light-gl').className = "pilot-light pl-green" + (gl ? " on" : "");
+            document.getElementById('light-rl').className = "pilot-light pl-red" + (rl ? " on" : "");
+            document.getElementById('rotor').className = sys.mc ? "motor-rotor spin" : "motor-rotor";
+
+            let pct = (sys.tr_val / sys.tr_max) * 100;
+            document.getElementById('tr-bar').style.width = pct + "%";
+            document.getElementById('tr-val').innerText = (sys.tr_val / 1000).toFixed(1);
+        }
+    </script>
+</body>
+</html>
