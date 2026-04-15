@@ -1,4 +1,4 @@
-const countdownDate = new Date('2026-07-03T00:00:00').getTime();
+const countdownDate = new Date('2026-06-28T00:00:00').getTime();
 
 function updateCountdown() {
     const daysCards = document.querySelectorAll('.countdown-item:nth-child(1) .flip-card');
