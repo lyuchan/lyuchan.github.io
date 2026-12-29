@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07080a"><title>雙 Pico 冷凍控制台</title>
+<link rel="icon" href="assets/ydlab-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/labels.js"></script>
+<script defer src="assets/protocol.js"></script>
+<script defer src="assets/relays.js"></script>
+<script defer src="assets/app.js"></script>
+</head><body><main class="app">
+<header><h1>雙 Pico 冷凍控制台</h1><span id="connection-label">未連線</span><a class="wire-link" href="PicoLogger.html" target="_blank" rel="noopener" title="請先中斷本頁的連線，再用記錄器連接同一個 COM 埠">電腦記錄 ↗</a><a class="wire-link" href="knob.html" target="_blank" rel="noopener">旋鈕模擬 ↗</a><a class="wire-link" href="wiring.html" target="_blank" rel="noopener">接線圖 ↗</a></header>
+<div class="connection-bar">
+  <label for="ports">面板 B · USB Serial</label>
+  <select id="ports" aria-label="面板 B USB Serial 連接埠"><option value="">選擇連接埠…</option></select>
+  <button id="scan-button">重新掃描</button><button class="primary" id="connect-button">連線</button>
+  <span class="muted mono">115200 · 8N1</span>
+  <button id="defrost-button" class="defrost" disabled>強制除霜…</button>
+</div>
+<section class="cards" aria-label="目前狀態">
+ <article><h2>目前庫溫</h2><strong id="storage-value">—</strong></article>
+ <article><h2>控制板 A 目標庫溫</h2><strong id="target-value">—</strong></article>
+ <article><h2>壓縮機回饋</h2><strong id="compressor-value">—</strong></article>
+ <article><h2>EEV 開度</h2><strong id="eev-value">—</strong></article>
+ <article><h2>系統狀態</h2><strong id="system-state">—</strong></article>
+</section>
+<section class="devices" aria-label="通訊與記錄狀態">
+  <div><h2>控制板 A · 自主控制與 Modbus</h2><div class="health" id="execution-line"></div><div class="health" id="diagnostic-line" hidden></div></div>
+  <div><h2>面板 B · USB 與 OLED</h2><div class="health" id="health-line"></div></div>
+  <div class="storage"><h2>控制板 A · Flash 設定</h2><div class="health" id="flash-line"></div></div>
+  <div class="clock"><div><h2>面板 B · DS1302 本地時間</h2><div class="health" id="clock-line">尚無時鐘資料</div></div>
+    <button id="clock-set" disabled>用電腦時間校時</button>
+  </div>
+  <div class="logger"><div><h2>面板 B · SD 卡 CSV 記錄</h2><div class="health" id="logger-line"></div></div>
+    <div class="logger-buttons">
+      <button id="logger-start" disabled>開始記錄</button>
+      <button id="logger-stop" disabled>停止並關檔</button>
+      <button id="logger-retry" disabled>重試</button>
+    </div>
+  </div>
+</section>
+<p id="alerts" role="status" hidden></p>
+<nav aria-label="上位機功能"><button data-view="settings" class="active" aria-current="page">全部設定參數</button><button data-view="live">全部即時狀態</button><button data-view="relays">繼電器測試</button><button data-view="logs">通訊紀錄</button></nav>
+<div class="relay-banner" id="relay-banner" hidden>
+ <div><strong id="relay-summary"></strong><span id="relay-timer" class="mono"></span></div>
+ <button id="relay-exit" disabled>全部關閉並結束</button>
+</div>
+<section data-panel="settings" class="tab-panel">
+ <div class="toolbar"><button id="read-button">重新讀取</button><button id="import-button">匯入 JSON 為待套用值</button><button id="export-button">匯出目前設定</button><input id="import-file" type="file" accept=".json,application/json" hidden><span class="spacer"></span><button id="apply-button" class="primary">暫時套用修改</button><button id="save-button">儲存至控制板 A 的 Flash</button></div>
+ <div class="table-scroll settings-scroll"><table class="settings-table"><thead><tr><th>參數名稱</th><th>用途／單位</th><th>目前值</th><th>待套用值</th><th>允許範圍</th></tr></thead><tbody id="settings-body"></tbody></table></div>
+ <form id="editor" class="editor"><label id="selected-name" for="edit-value">先選擇一個設定</label><input id="edit-value" aria-label="設定數值" inputmode="decimal" autocomplete="off"><button id="stage-button" type="submit">加入修改</button><button id="clear-button" type="button">清除待套用值</button></form>
+ <p class="hint" id="settings-hint">暫時套用會立即更新控制板 A 的運轉參數。儲存到 A 的 Flash 後，A 重新開機時會自行載入設定，無需等待面板 B。</p>
+ <p id="draft-count" class="hint">尚無待套用修改</p>
+</section>
+<section data-panel="live" class="tab-panel" hidden>
+ <p id="door-note" class="hint">門訊號極性待實機核對。</p>
+ <div class="live-tables">
+ <section><h2>I/O 板 · 即時讀值</h2><div class="table-scroll live-scroll"><table><thead><tr><th>位址</th><th>用途</th><th>數值</th></tr></thead><tbody id="modbus-body"></tbody></table></div></section>
+ <section><h2>I/O 板 · 參數回讀</h2><div class="table-scroll live-scroll"><table><thead><tr><th>位址</th><th>用途</th><th>數值</th></tr></thead><tbody id="ioParams-body"></tbody></table></div><p class="hint">尚未讀取或讀取失敗的數值顯示「—」。</p></section>
+ <section class="runtime"><details><summary>控制板 A 執行狀態</summary><div class="table-scroll live-scroll"><table><thead><tr><th>欄位</th><th>用途</th><th>數值</th></tr></thead><tbody id="runtime-body"></tbody></table></div></details></section>
+</div></section>
+<section data-panel="relays" class="tab-panel relay-panel" hidden aria-label="繼電器測試">
+ <div class="relay-heading">
+  <div>
+   <h2>單路繼電器測試</h2>
+   <p>限壓縮機未接、負載已隔離時使用。控制板 A 每次只開啟一路，到時送出關閉指令。</p>
+  </div>
+  <div class="relay-actions">
+   <label for="relay-seconds">開啟時間</label>
+   <select id="relay-seconds">
+    <option value="1">1 秒</option><option value="2" selected>2 秒</option><option value="3">3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option>
+   </select>
+   <button id="relay-enter" class="primary" disabled>進入測試…</button>
+   <button id="relay-resume" hidden disabled>恢復自主控制…</button>
+  </div>
+ </div>
+ <div class="relay-check" role="status" aria-live="polite">
+  <span id="relay-phase">未連線</span>
+  <span id="relay-reason">連接面板 B 後即可檢查測試條件。</span>
+ </div>
+ <div id="relay-grid" class="relay-grid"></div>
+ <div class="relay-notes">
+  <p>回讀來自 I/O 暫存器，實際觸點須另行核對。各路寫入權限待驗證，R337、R338 直接寫入不會改送風機轉速。</p>
+  <p>離開分頁會要求全部關閉。心跳中斷 3.5 秒或閒置 60 秒，A 也會要求全關。若通訊中斷，請維持負載隔離並確認實際輸出。</p>
+ </div>
+</section>
+<section data-panel="logs" class="tab-panel" hidden><pre id="log-lines" role="log" aria-label="通訊紀錄"></pre></section>
+<p id="status" role="status" aria-live="polite">待命</p>
+</main>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+ <form method="dialog">
+  <h2 id="confirm-title">強制除霜</h2>
+  <p>立即使用目前已套用的設定進入除霜流程？尚未套用的編輯不會用於本次除霜。</p>
+  <div class="dialog-buttons">
+    <button value="cancel" autofocus>取消</button>
+    <button class="primary" value="confirm">確認除霜</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="relay-dialog" aria-labelledby="relay-dialog-title">
+ <form method="dialog">
+  <h2 id="relay-dialog-title"></h2>
+  <p id="relay-dialog-detail"></p>
+  <label id="relay-isolation"><input id="relay-isolated" type="checkbox" autocomplete="off">我確認壓縮機未接，所有繼電器負載均已隔離。</label>
+  <div class="dialog-buttons"><button value="cancel" autofocus>取消</button><button id="relay-confirm" class="primary" value="confirm" disabled>確認進入</button></div>
+ </form>
+</dialog>
+<noscript>需要啟用 JavaScript。</noscript>
+</body></html>

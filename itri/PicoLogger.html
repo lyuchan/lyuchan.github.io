@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1015">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>PicoLog ｜冷凍系統記錄器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2357e5c3'/%3E%3Cpath d='M3 17H9L13 7L18 25L22 14L25 17H29' fill='none' stroke='%230c1718' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark; --bg: #0b0f14; --card: #131a22; --line: #26313c; --muted: #95a4b5;
+  --text: #eef3f7; --accent: #59e5c3; --warn: #ffc27c; --red: #ff9895;
+  --mono: 'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  font: 14px/1.5 'Segoe UI','PingFang TC','Microsoft JhengHei UI',sans-serif;
+  background: var(--bg); color: var(--text); font-variant-numeric: tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+[hidden] {display:none!important}
+.symbols {position:absolute;height:0;width:0}
+.icon {width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.row,h2,button,.pill,.health>div,.metrics span,.entry {display:flex;align-items:center}
+button,input {font:inherit;color:inherit;border-radius:8px}
+button {border:1px solid #35414e;background:#1e2833;justify-content:center;gap:8px;cursor:pointer;font-weight:550;transition:.16s background,.16s border-color,.16s color}
+button:not(:disabled):hover {background:#283541;border-color:#526477}
+button:disabled {opacity:.48;cursor:not-allowed}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+button.quiet,.range button,.dismiss {background:none;border:0;color:var(--muted);padding:7px 10px}
+button.quiet:not(:disabled):hover,.dismiss:hover {background:#1c2631;color:var(--text)}
+button.primary {color:#062821;background:var(--accent);border-color:transparent;font-weight:700}
+button.primary:not(:disabled):hover {background:#85f3d6;border-color:transparent}
+button.primary:disabled {background:#28343e;color:#82909f;opacity:.8}
+button.stop {color:var(--red);background:#37232c;border-color:#65343e}
+button.stop:not(:disabled):hover {background:#532a33;border-color:#915259}
+.wrap {margin:auto;width:min(1200px,94%)}
+.top {background:#0f141b;border-bottom:1px solid #202a34}
+.top>.row {height:70px}
+.brand {font:bold 23px/1 'Segoe UI',Arial,sans-serif;letter-spacing:-.9px;gap:10px}
+.mark {display:grid;place-items:center;background:var(--accent);border-radius:9px;color:#09251f;width:34px;height:34px}
+.mark .icon {width:25px;height:25px;stroke-width:2.2}
+.product {border-left:1px solid #34404b;margin-left:19px;padding-left:19px;color:#b1becd;font-size:15px;letter-spacing:1px}
+.tools {margin-left:auto;gap:12px}
+.tools button {color:#c0cbd5}
+#preview[aria-pressed=true] {color:var(--warn);background:#332b24}
+main.wrap {padding:26px 0 36px}
+.workspace {display:grid;grid-template-columns:clamp(290px,27%,330px) minmax(0,1fr);gap:20px}
+.card,dialog {background:var(--card);border:1px solid var(--line);border-radius:16px}
+.card {box-shadow:0 5px 14px #0000000b}
+.panel {overflow:hidden;display:flex;flex-direction:column;min-width:0;background:linear-gradient(165deg,#13222a,var(--card) 45%)}
+.art {display:flex;min-height:146px;flex:1;align-items:center;justify-content:center;position:relative;background:linear-gradient(180deg,#16352f33,transparent)}
+.circuit {width:100%;max-height:173px;position:absolute}
+.power {opacity:0;transition:.2s opacity}
+body.online .power {opacity:1}
+.controls {padding:13px 23px 23px}
+h1 {font-size:22px;letter-spacing:.5px}
+.pill {color:#adbac9;font-size:12px;line-height:1.5;background:#222e3a;gap:7px;padding:4px 10px;border-radius:20px;white-space:nowrap}
+.pill:before,.entry:before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pill.good {background:#143831}
+.pill.warn {background:#3e3026}
+.pill.error {background:#40272f}
+.good,.health .good {color:var(--accent)}
+.warn,.health .warn {color:var(--warn)}
+.error,.health .error {color:var(--red)}
+#link,.rate {margin-left:auto}
+.protocol {font:13px/1.6 var(--mono);color:var(--muted);margin:4px 0 16px}
+.protocol b {padding:0 2px}
+.wide {width:100%;min-height:43px;font-size:15px}
+.divider {border-top:1px solid var(--line);margin:23px 0 20px}
+h3 {font-size:14px;font-weight:600;letter-spacing:.3px}
+#folder {margin-top:10px;justify-content:start;background:#10161d;color:#cbd7e2;padding:9px 12px;font-size:14px}
+#folder:not(:disabled):hover {background:#1b2631;border-color:#566677}
+#folder span {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#folder .icon:last-child {width:15px;margin-left:auto;color:var(--muted)}
+#folderHint,.rate,#matches {font-size:12.5px;color:var(--muted)}
+#folderHint {margin:9px 0 17px;min-height:19px}
+.monitor {display:grid;gap:18px;grid-template-rows:1fr auto;min-width:0}
+.graph,.save {padding:20px 24px 0;min-width:0}
+.graph {display:flex;flex-direction:column}
+h2 {font-size:16px;font-weight:650;letter-spacing:.4px;gap:10px}
+h2 .icon {width:20px;height:20px;color:var(--accent)}
+.range {margin-left:auto;background:#0d131a;padding:3px;border-radius:8px;gap:2px}
+.range button {height:26px;font-size:12px;border-radius:6px;padding:3px 11px}
+.range button[aria-pressed=true] {background:#2a3644;color:#f3f7fa}
+.metrics {display:grid;grid-template-columns:repeat(4,1fr);margin:21px 0 12px;color:var(--muted);font-size:14px}
+.metrics>div+div {border-left:1px solid var(--line);padding-left:clamp(14px,2.1vw,34px)}
+.metrics span {gap:8px;font-size:13px;color:#b7c5d3;margin-bottom:4px}
+.metrics span:before {content:"";width:8px;height:8px;border-radius:3px;background:var(--series)}
+.metrics strong {font-size:28px;font-weight:550;letter-spacing:-.65px;line-height:1.2;color:var(--text);margin-right:3px}
+#plotArea {flex:1;min-height:158px;position:relative;margin:0 0 11px}
+#chart {width:100%;height:100%;position:absolute;inset:0}
+#empty {position:absolute;inset:0 0 12px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#a2b1c0;font-size:13px;gap:12px;pointer-events:none}
+.signal {display:flex;height:30px;gap:4px;align-items:center}
+.signal i {background:#547877;width:3px;border-radius:3px}
+#tip {position:absolute;pointer-events:none;top:0;min-width:134px;white-space:pre;padding:8px 11px;border:1px solid #354558;background:#0b1119f5;color:#d4dee9;font:12px/1.65 var(--mono);border-radius:8px;box-shadow:0 4px 18px #0004}
+.health {padding:14px 0 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;border-top:1px solid var(--line)}
+.health>div {color:var(--muted);gap:7px;font-size:12.5px;white-space:nowrap}
+.health .icon {width:16px;height:16px}
+.health span {color:#c2ced9;margin-left:2px}
+.save {padding-bottom:22px}
+#state {margin-left:14px}
+.stats {display:grid;grid-template-columns:2fr 1.1fr 1fr .7fr;margin-top:21px}
+.stats>div {display:flex;flex-direction:column;gap:5px;justify-content:center;min-width:0}
+.stats>div+div {padding-left:clamp(17px,2vw,34px);border-left:1px solid var(--line)}
+.stats span {color:var(--muted);font-size:13px}
+.stats strong {font:600 21px/1.4 var(--mono);letter-spacing:-.35px}
+.stats .file {padding-right:clamp(18px,2vw,32px);gap:13px}
+.file strong {font:550 14px/1.6 var(--mono);letter-spacing:0}
+.file .row {justify-content:space-between;flex-wrap:wrap;gap:4px}
+.file span {font:12px/1.5 var(--mono)}
+.file b {font-weight:400;color:#c3cfdc}
+progress {display:block;width:100%;height:6px;border:0;border-radius:10px;background:#283340;overflow:hidden}
+progress::-webkit-progress-bar {background:#283340}
+progress::-webkit-progress-value {background:var(--accent);border-radius:10px}
+.bottom {margin-top:20px;overflow:hidden}
+.tabs {gap:24px;border-bottom:1px solid var(--line);padding:0 23px;height:54px}
+.tabs>button:not(.quiet) {border:0;height:100%;color:var(--muted);background:transparent;padding:0;position:relative;border-radius:0}
+.tabs button[aria-pressed=true],.tabs>button:not(.quiet):hover {color:var(--text)}
+.tabs button[aria-pressed=true]:after {content:"";background:var(--accent);width:100%;height:2px;position:absolute;bottom:-1px;left:0}
+.tabs .icon {color:var(--accent)}
+#fields {margin-left:auto;margin-right:-9px;font-size:13px;color:#b0bdca;gap:7px}
+#fields .icon {width:16px;color:inherit}
+#fields span {background:#283542;border-radius:6px;font:12px/1.45 var(--mono);padding:1px 6px}
+#events,#written {overflow:auto;max-height:211px;min-height:64px;font-size:13px}
+#events {padding:10px 23px}
+.entry {gap:12px;color:#bfccd9;padding:10px 0}
+.entry:before {order:1;width:5px;height:5px;color:var(--accent)}
+.entry.warn:before {color:var(--warn)}
+.entry.error:before {color:var(--red)}
+.entry.error {color:var(--red)}
+.entry time {font:13px var(--mono);color:#90a0b2}
+.entry span {order:2;overflow-wrap:anywhere}
+.entry+.entry {border-top:1px solid #202934}
+#none {color:var(--muted);padding:20px 23px}
+#alert {background:#37252a;border:1px solid #693c42;padding:11px 16px;color:#ffb0a9;border-radius:10px;margin-bottom:16px;overflow-wrap:anywhere}
+#alert.warn {background:#32291f;color:var(--warn);border-color:#614627}
+table {width:100%;border-collapse:collapse;color:#d8e4ed;white-space:nowrap}
+th,td {padding:10px 15px;border-bottom:1px solid var(--line);text-align:left}
+th {position:sticky;top:0;background:#19222c;font-size:12px;font-weight:500;color:#a9b8c8}
+td {font:13px/1.6 var(--mono)}
+#written th,#written td {text-align:right}
+#written :is(th,td):first-child {padding-left:24px;text-align:left}
+#written :is(th,td):last-child {padding-right:24px}
+dialog {padding:0;color:var(--text);width:min(92vw,620px);max-height:88vh;box-shadow:0 30px 100px #0009}
+dialog::backdrop {background:#04070cbd;backdrop-filter:blur(4px)}
+.dialogTitle {justify-content:space-between;padding:15px 16px 15px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+.helpText {padding:2px 24px 26px}
+.helpText p {margin-top:6px;font-size:14px;color:#aebdca;line-height:1.85}
+.helpText h3 {color:var(--accent);margin-top:19px}
+#columns {width:min(94vw,860px)}
+.search {padding:12px 18px;gap:20px;justify-content:space-between}
+input {background:#0f141b;border:1px solid #34414e;padding:8px 10px;width:min(70%,320px)}
+.scroll {max-height:calc(82vh - 132px);overflow:auto}
+#data td:nth-child(3) {font-family:inherit;white-space:normal;min-width:145px;color:#b8c7d7}
+#data td:first-child {color:var(--muted)}
+#data td:last-child {color:var(--accent)}
+@media(max-width:1000px) {
+ .workspace,.monitor {gap:14px}.workspace {grid-template-columns:272px minmax(0,1fr)}
+ .controls {padding:12px 18px 18px}.graph,.save {padding:16px 17px 0}.save {padding-bottom:18px}
+ .metrics strong {font-size:24px}.stats strong {font-size:17px}.file strong {font-size:13px}
+ .stats>div+div {padding-left:13px}.stats {grid-template-columns:1.45fr 1.1fr .95fr .7fr}
+ .stats .file {gap:6px;padding-right:14px}.health {gap:8px}.health>div {font-size:12px;gap:4px}
+}
+@media(max-width:825px) {
+ .workspace {grid-template-columns:100%}.panel {flex-direction:row}.art {width:33%}
+ .controls {width:66%;position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:end;padding:18px 18px 18px 0}
+ .divider {display:none}.controls h3 {grid-area:1/2}#folder {grid-area:2/2;min-width:0}
+ #folderHint {grid-area:4/2;font-size:12px;margin:7px 0 0}.protocol {margin:4px 0 0;font-size:12px;align-self:center}
+ #start,#connect {margin-top:12px}.controls .row {align-self:center}
+ .product {font-size:13px;margin-left:12px;padding-left:12px}.tools {gap:2px}
+ .stats {grid-template-columns:1.75fr 1fr .9fr .65fr}
+}
+@media(max-width:660px) {
+ .top>.row {height:60px}.brand {font-size:20px}.mark {width:30px;height:30px}
+ main.wrap {padding-top:14px}.product {display:none}.tools button {font-size:12px;padding:6px;gap:5px}
+ .tools .icon {width:16px}.panel {display:block;position:relative}.art {position:absolute;right:-5px;top:-1px;width:45%;min-height:86px}
+ .controls {padding:15px;width:100%;gap:10px;grid-template-columns:1fr 1fr;align-items:center}
+ .controls .row {justify-content:start;gap:8px;grid-column:span 2}#link {margin:0}
+ .protocol {grid-area:2/1/3/3;margin:0 0 4px}.controls h3 {display:none}
+ #connect,#folder,#start {margin:0;font-size:13px;padding:7px;gap:5px}
+ #connect {grid-area:3/1}#folder {grid-area:3/2}#start {grid-area:5/1/6/3}#folderHint {grid-area:4/1/5/3;margin:0}
+ .range button {padding:3px 7px}.metrics {margin-top:17px}.metrics span {font-size:12px;gap:5px}
+ .metrics>div+div {padding-left:9px}.metrics strong {font-size:18px;margin:0}.metrics>div {font-size:10px}
+ .metrics span:before {width:5px;height:5px}.health {justify-content:start;column-gap:14px}
+ .stats {grid-template-columns:1.25fr 1fr .8fr;row-gap:16px;margin-top:15px}
+ .stats .file {grid-column:span 3;padding:0}.stats>div:nth-child(2) {padding:0;border:none}
+ .tabs {gap:15px;height:49px;padding:0 14px}.tabs button {font-size:13px}.tabs .icon {display:none}
+ #events {padding:8px 14px}.entry {font-size:12px;gap:8px}.entry time {font-size:11px}
+ .rate,#fields {font-size:12px}#state {margin-left:7px}.bottom {margin-top:14px}
+}
+
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+ <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h5l3.5-9 5 18 3-11 2 2H23"/></symbol>
+ <symbol id="usb" viewBox="0 0 24 24"><path d="m9 5 3-3 3 3m-3-3v17M5 10v3l7 4m0-3 7-4V7"/><circle cx="12" cy="21" r="1.5"/><circle cx="5" cy="8" r="1.5"/><path d="M17.5 4h3v3h-3z"/></symbol>
+ <symbol id="folderIcon" viewBox="0 0 24 24"><path d="M3 19a1 1 0 0 1-1-1V6a2 2 0 0 1 2-2h5l2.3 3H20a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1zM2 10h20"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-2-6-2-10-1v14c4-1 8-1 10 1 2-2 6-2 10-1V5c-4-1-8-1-10 1v14"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke-width="1" d="m10 8 6 4-6 4Z"/></symbol>
+ <symbol id="record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="4.3" stroke="none" fill="currentColor"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="drive" viewBox="0 0 24 24"><path d="m2 13 3-9h14l3 9v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 13h20M6 16.5h.3m3 0h.3"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></symbol>
+ <symbol id="sd" viewBox="0 0 24 24"><path d="M4 21V9l6-6h9v18zM11 6v3m4-3v3"/></symbol>
+ <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 6v6l4 2"/></symbol>
+ <symbol id="network" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></symbol>
+ <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+ <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<header class="top"><div class="wrap row">
+ <div class="row brand"><span class="mark"><svg class="icon"><use href="#pulse"/></svg></span>PicoLog</div>
+ <span class="product">冷凍系統記錄器</span>
+ <div class="row tools">
+  <button id="preview" class="quiet"><svg class="icon"><use href="#play"/></svg><span>模擬預覽</span></button>
+  <button id="help" class="quiet"><svg class="icon"><use href="#book"/></svg>使用說明</button>
+ </div>
+</div></header>
+<main class="wrap">
+ <div id="alert" role="alert" hidden></div>
+ <div class="workspace">
+  <section class="card panel">
+   <div class="art"><svg class="circuit" viewBox="0 0 336 157" role="img" aria-label="Pico 面板 B 示意圖" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".75" fill="#75afa8" opacity=".32"/></pattern>
+  <linearGradient id="pcbt" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#247767"/><stop offset="1" stop-color="#0b373a"/></linearGradient>
+  <linearGradient id="pcbside"><stop stop-color="#112827"/><stop offset=".6" stop-color="#389781"/><stop offset="1" stop-color="#133432"/></linearGradient>
+  <linearGradient id="socket"><stop stop-color="#839b9e"/><stop offset=".27" stop-color="#cce1dd"/><stop offset=".46" stop-color="#899fa2"/><stop offset=".9" stop-color="#5e7b82"/><stop offset="1" stop-color="#abbebc"/></linearGradient>
+  <linearGradient id="ic"><stop stop-color="#314447"/><stop offset="1" stop-color="#0e171f"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#238d78" stop-opacity=".24"/><stop offset="1" stop-color="#106058" stop-opacity="0"/></radialGradient>
+  <radialGradient id="led"><stop stop-color="#fff"/><stop offset=".18" stop-color="#85ffd8"/><stop offset="1" stop-color="#5cffcb" stop-opacity="0"/></radialGradient>
+  <g id="contact"><path d="M0 0v10" stroke="#efcc80" stroke-width="6.9"/><circle cy="8" r="2.75" fill="#071c1e" stroke="#fee0a0" stroke-width="1.1"/></g>
+  <g id="four"><use href="#contact"/><use href="#contact" x="11"/><use href="#contact" x="22"/><use href="#contact" x="33"/></g>
+  <g id="pins"><use href="#four"/><use href="#four" x="44"/><use href="#four" x="88"/><use href="#four" x="132"/><use href="#four" x="176"/></g>
+  <g id="resistor"><path d="M0 0h10" stroke="#bbcac0" stroke-width="5"/><path d="M2 0h6" stroke="#18292e" stroke-width="5"/></g>
+  <g id="stack"><use href="#resistor"/><use href="#resistor" y="8"/><use href="#resistor" y="16"/></g>
+  <g id="screw"><circle r="4" fill="#081a1d" stroke="#8cc6ae"/><circle r="6" stroke="#e5f8e8" fill="none" stroke-width=".7"/></g>
+  <g id="route" fill="none" stroke="#70dcbd" stroke-width=".65">
+   <path d="M0 0h15l19 19h21m-55-15h13l19 19h25M0 8h11l19 19h28M0 12h9l19 19h32M0 16h7l19 19h34"/>
+  </g>
+ </defs>
+ <rect width="336" height="157" fill="url(#dots)"/>
+ <ellipse cx="169" cy="81" rx="178" ry="106" fill="url(#light)"/>
+ <g stroke="#368479" fill="none" opacity=".55" stroke-width=".85">
+  <path d="M-5 58h66l41 21h62M-5 63h65l44 22m-105 36h33l27-16h59M332 76h-31l-32-15h-32M350 114h-74l-44-21h-45M350 119h-76l-44-21h-45M336 26h-36l-39 23h-46M103 11l42 25h49"/>
+  <circle cx="103" cy="11" r="2.8"/><circle cx="58" cy="105" r="2.8"/><circle cx="301" cy="76" r="3"/><circle cx="300" cy="26" r="2.5"/>
+ </g>
+ <g transform="matrix(.9 -.27 .61 .72 38 73)">
+  <rect y="12" x="-5" width="228" height="94" rx="9" fill="#020b12" opacity=".55"/>
+  <rect y="4" x="-3" width="228" height="94" rx="8" fill="url(#pcbside)" stroke="#041716" stroke-width="2"/>
+  <rect width="228" height="94" rx="8" fill="url(#pcbt)" stroke="#66bc9f" stroke-width="1.3"/>
+  <path d="M7 14h214v66H7Z" fill="none" stroke="#92c8b3" opacity=".52" stroke-width=".8"/>
+  <g opacity=".55"><use href="#route" x="32" y="18"/><use href="#route" transform="translate(188 76)rotate(180)"/>
+   <use href="#route" transform="translate(130 55)scale(1 -1)"/><use href="#route" transform="translate(98 40)rotate(90)scale(.7)"/>
+  </g>
+  <use href="#pins" x="9.5"/><use href="#pins" transform="translate(9.5 94)scale(1 -1)"/>
+  <use href="#screw" x="12" y="21"/><use href="#screw" x="216" y="21"/><use href="#screw" x="12" y="73"/><use href="#screw" x="216" y="73"/>
+  <path d="M105 20h36v54h-36ZM96 29h54v36H96Z" fill="none" stroke="#b2d2c7" stroke-dasharray="1.2 1.6" stroke-width="7"/>
+  <path d="M97 24h49v47H97z" fill="#081316"/>
+  <rect x="100" y="21" width="49" height="47" rx="2" fill="url(#ic)" stroke="#698081" stroke-width="1"/>
+  <circle cx="105" cy="62" r="1.6" fill="#7e8c8d"/>
+  <text x="124" y="54" fill="#a6f5d9" text-anchor="middle" font-weight="700" font-size="27" font-family="Arial">B</text>
+  <g fill="url(#socket)" stroke="#284548"><rect x="45" y="29" width="18" height="18" rx="2"/><rect x="160" y="21" width="20" height="11" rx="3"/></g>
+  <circle cx="54" cy="38" r="6" fill="#213037" stroke="#476567" stroke-width="1.5"/>
+  <use href="#stack" x="73" y="39"/><use href="#stack" x="161" y="49"/><use href="#resistor" x="189" y="68"/>
+  <use href="#stack" transform="translate(61 57)scale(.65)"/><use href="#resistor" x="45" y="67"/>
+  <rect x="177" y="42" width="20" height="16" fill="#0c181b" stroke="#5d6c68"/>
+  <path d="M180 40h16m-16 21h16" stroke="#c0c5b9" stroke-width="5" stroke-dasharray="2.2 2"/>
+  <g fill="#d3aa65"><circle cx="213" cy="37" r="2.6"/><circle cx="213" cy="47" r="2.6"/><circle cx="213" cy="57" r="2.6"/></g>
+  <path d="m-9 36 8-9h31v29l-8 10H-9z" fill="#445c62" stroke="#07151b"/>
+  <path d="M-2 26h32v30H-2z" fill="url(#socket)" stroke="#9bb1aa" stroke-width=".75"/>
+  <path d="M-8 35h29l8-8H-1z" fill="#bccaca"/>
+  <path d="M-8 36h29v29H-8z" fill="url(#socket)"/>
+  <path d="m-8 36 6-9v28l-6 10z" fill="#0c1e26" stroke="#b1bfbb"/>
+  <path d="M1 39v5m0 11v5" stroke="#405458" stroke-width="3"/>
+  <rect x="25" y="18" width="8" height="5" rx="1" fill="#c4f4ec"/><circle class="power" cx="29" cy="20" r="14" fill="url(#led)"/>
+  <g fill="#e0f2e9" font-family="monospace" font-size="6" font-weight="bold"><text x="42" y="24">BOOTSEL</text><text x="74" y="74">PICO</text><text x="160" y="40">RP2040</text></g>
+ </g>
+</svg>
+</div>
+   <div class="controls">
+    <div class="row"><h1>面板 B</h1><span class="pill" id="link" role="status">未連線</span></div>
+    <div class="protocol">USB Serial <b>·</b> 115200 <b>·</b> 8N1</div>
+    <button class="wide primary" id="connect"><svg class="icon"><use href="#usb"/></svg><span>連接面板 B</span></button>
+    <div class="divider"></div>
+    <h3>電腦儲存位置</h3>
+    <button class="wide" id="folder"><svg class="icon"><use href="#folderIcon"/></svg><span>選擇資料夾</span><svg class="icon"><use href="#right"/></svg></button>
+    <p id="folderHint">收到第一筆有效資料後建立 CSV。</p>
+    <button class="wide primary" id="start" disabled><svg class="icon"><use href="#record"/></svg><span>開始記錄</span></button>
+   </div>
+  </section>
+  <div class="monitor">
+   <section class="card graph">
+    <div class="row">
+     <h2><svg class="icon"><use href="#pulse"/></svg>即時溫度</h2>
+     <div class="range row" aria-label="圖表時間範圍">
+      <button data-min="1" aria-pressed="true">1 分鐘</button><button data-min="5" aria-pressed="false">5 分鐘</button><button data-min="15" aria-pressed="false">15 分鐘</button>
+     </div>
+    </div>
+    <div class="metrics">
+     <div style="--series:#54e6c2"><span>庫溫 1</span><div><strong id="t0">—</strong> °C</div></div>
+     <div style="--series:#75acff"><span>庫溫 2</span><div><strong id="t1">—</strong> °C</div></div>
+     <div style="--series:#bc99ff"><span>蒸發盤管</span><div><strong id="t2">—</strong> °C</div></div>
+     <div style="--series:#f7b66e"><span>回風溫度</span><div><strong id="t3">—</strong> °C</div></div>
+    </div>
+    <div id="plotArea">
+     <canvas id="chart" role="img" aria-label="四組溫度的近期變化，單位為攝氏"></canvas>
+     <div id="empty"><span class="signal" aria-hidden="true"></span><span id="waiting">等待面板 B 連線</span></div>
+     <div id="tip" hidden></div>
+    </div>
+    <div class="health">
+     <div><svg class="icon"><use href="#network"/></svg>Modbus <span id="bus">—</span></div>
+     <div><svg class="icon"><use href="#time"/></svg>B 板時間 <span id="rtc">—</span></div>
+     <div><svg class="icon"><use href="#sd"/></svg>SD 卡 <span id="card">—</span></div>
+    </div>
+   </section>
+   <section class="card save">
+    <div class="row"><h2><svg class="icon"><use href="#drive"/></svg>電腦記錄</h2><span id="state" class="pill" role="status">尚未開始</span><span class="rate">每秒最多 1 筆</span></div>
+    <div class="stats">
+     <div class="file"><div class="row"><strong id="filename">尚未建立檔案</strong><span><b id="rows">0</b> / 10,000</span></div><progress id="progress" value="0" max="10000" aria-label="檔案筆數"></progress></div>
+     <div><span>記錄時間</span><strong id="duration">00:00:00</strong></div>
+     <div><span>寫入筆數</span><strong id="total">0</strong></div>
+     <div><span>缺筆數</span><strong id="skipped">0</strong></div>
+    </div>
+   </section>
+  </div>
+ </div>
+ <section class="card bottom">
+  <div class="row tabs">
+   <button id="activity" aria-pressed="true"><svg class="icon"><use href="#terminal"/></svg>活動紀錄</button>
+   <button id="recent" aria-pressed="false">最近寫入</button>
+   <button class="quiet" id="fields"><svg class="icon"><use href="#grid"/></svg>CSV 欄位<span>142</span></button>
+  </div>
+  <div id="events" tabindex="0" aria-label="活動紀錄"></div>
+  <div id="written" hidden tabindex="0"><p id="none">記錄開始後，這裡會顯示最近 30 筆已寫入的資料。</p>
+   <table hidden><thead><tr><th>序號</th><th>B 板時間</th><th>庫溫 1 °C</th><th>庫溫 2 °C</th><th>排氣 °C</th><th>壓縮機 RPS</th><th>EEV 步</th><th>故障值</th></tr></thead><tbody></tbody></table>
+  </div>
+ </section>
+</main>
+<dialog id="guide" aria-labelledby="gtitle">
+ <div class="row dialogTitle"><h2 id="gtitle">在 Windows 上記錄</h2><button class="dismiss" aria-label="關閉"><svg class="icon"><use href="#cross"/></svg></button></div>
+ <div class="helpText">
+  <h3>1　連接面板 B</h3>
+  <p>用桌面版 Edge 或 Chrome 開啟本檔案。把能傳資料的 USB 線接到有螢幕與 SD 卡的 B 板，關閉占用同一 COM 埠的上位機或序列監控視窗。按「連接面板 B」並選取它的連接埠。</p>
+  <h3>2　選擇資料夾並開始記錄</h3>
+  <p>請選電腦上一個可寫入的專用資料夾，允許瀏覽器編輯檔案，再按「開始記錄」。第一筆有效資料到達後才會建檔。請讓網頁保持開啟，避免電腦睡眠。頁面在前景記錄時會嘗試讓螢幕保持喚醒。請等關檔後再用 Excel 開啟 CSV。</p>
+  <h3>3　停止並關檔</h3>
+  <p>按「停止並關檔」，等到顯示已停止，再關閉網頁或拔線。每次重新開始都會接續資料夾中最大的檔號另開新檔，從 LOG00001.CSV 到 LOG99999.CSV，每 10,000 筆換檔。USB 中斷後請重新連接並開始新一輪記錄。</p>
+  <h3>資料從哪裡來？</h3>
+  <p>本頁只透過 USB 查詢 B 的即時快照，未插 SD 卡也能記錄。電腦依照 SD 的 142 欄格式與取樣規則獨立寫檔。取樣時刻、序號及檔號可能與卡上不同，無法下載舊檔。停止電腦記錄不會停止 SD 記錄。</p>
+  <p>每秒最多一筆。重複、過期或錯過的取樣會留下序號缺口，不補寫。B 的時鐘無效時，CSV 留空本地時間，仍保留 A 的開機毫秒。活動紀錄與圖表橫軸使用電腦時間。</p>
+ </div>
+</dialog>
+<dialog id="columns" aria-labelledby="ctitle">
+ <div class="row dialogTitle"><h2 id="ctitle">CSV 欄位</h2><button class="dismiss" aria-label="關閉"><svg class="icon"><use href="#cross"/></svg></button></div>
+ <div class="row search"><input id="query" type="search" placeholder="搜尋名稱、位址或用途" aria-label="搜尋欄位"><span id="matches"></span></div>
+ <div class="scroll"><table><thead><tr><th>欄</th><th>CSV 名稱</th><th>用途</th><th>最後寫入值</th></tr></thead><tbody id="data"></tbody></table></div>
+</dialog>
+<script id="serial">
+// ArduinoJson can print 1e-6 where String(number) would print 0.000001.
+// Preserve only these differences, without changing the snapshot's value types.
+const boardNumberSources = new WeakMap();
+function boardNumberText(group, key) {
+  return boardNumberSources.get(group)?.[key] ?? String(group[key]);
+}
+
+function boardJsonValue(key, value, context) {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error('數值超出範圍');
+    if (context?.source && context.source !== String(value)) {
+      if (!boardNumberSources.has(this)) boardNumberSources.set(this, Object.create(null));
+      boardNumberSources.get(this)[key] = context.source;
+    }
+  }
+  return value;
+}
+
+class BoardPort {
+  constructor(port, onLost) {
+    this.port = port;
+    this.onLost = onLost;
+    // A response left over from another connection must not match the first query.
+    this.id = Math.floor(Math.random() * 0x7fffffff);
+    this.disconnected = () => this.lost(new Error('面板 B 的 USB 連線已中斷'));
+  }
+
+  async open() {
+    if (this.opening || this.closing) throw new Error('請重新選擇連接埠');
+    try {
+      this.opening = this.port.open({
+        baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 65536
+      });
+      await this.opening;
+      // TinyUSB CDC uses DTR to decide whether it can send data to the host.
+      try { await this.port.setSignals?.({dataTerminalReady:true}); }
+      catch { /* Some drivers have fixed line signals. Verify via snapshot. */ }
+      if (this.closing) throw new Error('已取消連線');
+      this.port.addEventListener('disconnect', this.disconnected);
+      this.writer = this.port.writable.getWriter();
+      this.reader = this.port.readable.getReader();
+      this.readTask = this.readLoop();
+    } catch {
+      await this.close();
+      throw new Error('無法開啟 USB，請先關閉佔用連接埠的上位機或序列監控視窗');
+    }
+  }
+
+  async readLoop() {
+    // The firmware response buffer holds 12,288 bytes. Drop an oversized line
+    // through its LF, including any apparent frames nested in that same line.
+    const line = new Uint8Array(16384);
+    const decoder = new TextDecoder('utf-8', {fatal: true});
+    let size = 0;
+    try {
+      while (!this.closing) {
+        const {done, value} = await this.reader.read();
+        if (done) break;
+        for (const byte of value) {
+          if (byte !== 10) {
+            if (size < line.length) line[size] = byte;
+            if (size <= line.length) size++;
+            continue;
+          }
+          if (this.pending && size && size <= line.length) {
+            let packet;
+            try {
+              const text = decoder.decode(line.subarray(0, size));
+              if (text.startsWith('@pico ')) packet = JSON.parse(text.slice(6), boardJsonValue);
+            } catch { /* Discard malformed frames and keep reading. */ }
+            if (packet) this.receive(packet);
+          }
+          size = 0;
+        }
+      }
+    } catch { /* A removed device can also end the stream with a read error. */ }
+    this.disconnected();
+  }
+
+  receive(packet) {
+    if (packet.protocol !== 1 || packet.op !== 'snapshot' || packet.id !== this.pending?.id ||
+        typeof packet.ok !== 'boolean') return;
+    if (!packet.ok) this.finish(new Error('面板 B 無法傳回資料，請檢查韌體與連線'));
+    else if (packet.data?.execution?.mode !== 'dual-pico') this.finish(new Error('無法識別面板 B，請確認 USB 連接埠'));
+    else this.finish(null, packet.data);
+  }
+
+  finish(error, data) {
+    const request = this.pending;
+    if (!request) return;
+    this.pending = null;
+    clearTimeout(request.timer);
+    if (error) request.reject(error);
+    else request.resolve(data);
+  }
+
+  async snapshot(timeoutMs = 1600) {
+    if (this.closing || !this.writer) throw new Error('USB 尚未連線');
+    if (this.pending) throw new Error('仍在等待上一筆回覆');
+    const id = this.id = (this.id % 0x7fffffff) + 1;
+    const line = '@pico ' + JSON.stringify({protocol: 1, id, op: 'snapshot'}) + '\n';
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const error = new Error('面板 B 回覆逾時，請確認連接埠及 USB 線');
+        error.name = 'TimeoutError';
+        this.finish(error);
+        // Do not queue more writes behind a stalled OS driver.
+        if (this.writing === id) this.lost(new Error('USB 傳送逾時，請重新連線'));
+      }, timeoutMs);
+      this.pending = {id, resolve, reject, timer};
+      this.writeQuery(id, line);
+    });
+  }
+
+  async writeQuery(id, line) {
+    this.writing = id;
+    try {
+      await this.writer.write(new TextEncoder().encode(line));
+    } catch {
+      this.lost(new Error('無法傳送查詢，請檢查面板 B 的 USB 連線'));
+    } finally {
+      if (this.writing === id) this.writing = null;
+    }
+  }
+
+  lost(error) {
+    if (this.closing) return;
+    this.finish(error);
+    this.close();
+    this.onLost?.(error);
+  }
+
+  close() {
+    if (!this.closing) {
+      this.finish(new Error('USB 已中斷'));
+      this.port.removeEventListener('disconnect', this.disconnected);
+      // Keep cleanup running even if a disconnected driver never finishes abort().
+      let timer;
+      this.closing = Promise.race([
+        this.release(),
+        new Promise(resolve => { timer = setTimeout(resolve, 1500); })
+      ]).finally(() => clearTimeout(timer));
+    }
+    return this.closing;
+  }
+
+  async release() {
+    if (!this.opening) return;
+    try { await this.opening; } catch { return; }
+    await Promise.allSettled([this.reader?.cancel(), this.writer?.abort(), this.readTask]);
+    try { this.reader?.releaseLock(); } catch { /* Already disconnected. */ }
+    try { this.writer?.releaseLock(); } catch { /* Already disconnected. */ }
+    try { await this.port.close(); } catch { /* Already disconnected. */ }
+  }
+}
+</script>
+<script id="csv">
+'use strict';
+// PicoPanel/CsvLogger.cpp uses this exact order, independent of JSON property order.
+const GROUPS = {
+  modbus: [
+    'count', 'systemMode', 'targetTemperature', 'errorCode', 'indoorFanState',
+    'indoorFanSpeedCmd', 'indoorFanSpeedFeedback', 'outdoorFanState', 'outdoorFanSpeedCmd',
+    'outdoorFanSpeedFeedback', 'compressorState', 'compressorSpeedCmd',
+    'compressorSpeedFeedback', 'eevState', 'eevOpening', 'ambientTemperature',
+    'storageTemperature1', 'storageTemperature2', 'returnAirTemperature', 'evapCoilTemperature',
+    'liquidLineTemperature', 'expansionValveOutTemperature', 'cpSuctionTemperature',
+    'SHD_temperature', 'cpDischargeTemperature', 'doorFrameTemperature', 'sht30Temperature',
+    'sht30Humidity', 'highPressure', 'lowPressure', 'doorSensor1', 'doorSensor2',
+    'indoorFanRelay', 'outdoorFanRelay', 'defrostRelay1', 'defrostRelay2', 'defogRelay',
+    'lightRelay1', 'lightRelay2', 'fourWayValveRelay', 'faultRelay', 'upperControlStart',
+    'warningCode', 'errorCodeLow', 'errorCodeHigh', 'powerCommand', 'raw307', 'eevOpeningCmd',
+    'dewPointTemperature', 'overloadSignal', 'currentCompressorSpeedCmd',
+    'compressorCommunicationSuccessRate', 'sht30CommunicationSuccessRate', 'boardSuperheat',
+  ],
+  runtime: [
+    'eevOpening_set', 'errorCode', 'door_count', 'lastDoor1', 'lastDoor2', 'defrost_time',
+    'hour_def', 'minute_def', 'second_def', 'topen', 'first_run_heatload', 'door_open',
+    'door_open_count', 'door_x', 'Cp_runState', 'door_x_state', 'sysTimer', 'dataUpdateTimer',
+    'startTimer', 'controlTimer', 'heater_start', 'heater_end', 'defrost_recover',
+    'defrost_start', 'eevSetDelay', 'outdoorFanErrorTimer', 'CompSetDelay',
+    'Max_run_CompressorSpeed', 'heatloadtimer', 'runState', 'firstRun', 'indoorFanOn',
+    'f_defrost', 'defState', 'outdoorFanErrorDetected', 'outdoorFanStopped',
+    'lastOutdoorFanState', 'outdoorFanShouldRun', 'CpdcTempPro_CDState', 'CompSetError',
+    'Error16_protectState', 'FirstCool', 'lastModbusReadOk', 'hasModbusData',
+    'lastModbusSuccess',
+  ],
+  ioParams: [
+    '44', '45', '46', '47', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61',
+    '62', '63', '64', '65', '202', '226', '230', '231', '233', '234', '235', '236', '237', '238',
+    '257', '258', '259', '260', '266', '267', '268', '269',
+  ]
+};
+const COLUMNS = ['sample', 'uptimeMs', 'localTime', 'clockValid', 'controllerReady', 'boot'];
+for (const [group, keys] of Object.entries(GROUPS)) {
+  for (const key of keys) COLUMNS.push(group + '.' + key);
+}
+const HEADER = COLUMNS.join(',') + '\r\n';
+const ROW_LIMIT = 10000;
+const uint32 = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+function skipReason(s, last) {
+  if (!s) return '未收到面板回覆';
+  if (s.execution?.controllerOnline === false) return '控制板 A 離線';
+  if (s.modbusFresh !== true) return 'Modbus 資料無效或過期';
+  const stamp = s.runtime?.lastModbusSuccess;
+  if (!uint32(s.uptimeMs) || !uint32(stamp) || !uint32(s.execution?.boot) ||
+      !s.modbus || typeof s.modbus !== 'object' || Array.isArray(s.modbus)) return '資料不完整';
+  if (last && last.boot === s.execution.boot && last.stamp === stamp) return '重複取樣';
+  return '';
+}
+function boardTime(s) {
+  const clock = s?.clock;
+  // Only a board-generated timestamp can go into the unquoted CSV time column.
+  return clock?.valid === true && typeof clock.localTime === 'string' &&
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(clock.localTime) ? clock.localTime : '';
+}
+function csvLine(s, sample) {
+  const local = boardTime(s);
+  const cells = [sample, s.uptimeMs, local, local ? 1 : 0, s.execution.controllerReady ? 1 : 0, s.execution.boot];
+  for (const [group, keys] of Object.entries(GROUPS)) {
+    const object = s[group];
+    for (const key of keys) {
+      const v = object?.[key];
+      cells.push(typeof v === 'boolean' ? Number(v) : Number.isFinite(v) ? boardNumberText(object, key) : '');
+    }
+  }
+  return cells.join(',') + '\r\n';
+}
+</script>
+<script id="storage">
+'use strict';
+// Use the selected directory as the SD root. Never resume an existing file.
+const fileName = number => 'LOG' + String(number).padStart(5, '0') + '.CSV';
+async function nextNumber(dir) {
+  let highest = 0;
+  for await (const entry of dir.values()) {
+    const match = entry.kind === 'file' && /^LOG(\d{5})\.CSV$/i.exec(entry.name);
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  if (highest >= 99999) throw new Error('已達 LOG99999.CSV，請另選資料夾。');
+  return highest + 1;
+}
+
+class CsvFile {
+  constructor(handle) {
+    this.handle = handle;
+    this.bytes = 0;
+    this.rows = 0;
+  }
+  async verify() {
+    const info = await this.handle.getFile();
+    if (info.size !== this.bytes ||
+        (this.modified !== undefined && info.lastModified !== this.modified)) {
+      throw new Error(this.handle.name + ' 已被其他程式修改，請檢查檔案。');
+    }
+    return info;
+  }
+  async append(line) {
+    // Closing is the browser commit point. Keep neither a stream nor a batch
+    // of unsaved rows open between samples. All CSV characters are ASCII.
+    const content = this.rows ? line : HEADER + line;
+    const stream = await this.handle.createWritable({keepExistingData: true, mode: 'exclusive'});
+    try {
+      await this.verify();
+      await stream.write({type: 'write', position: this.bytes, data: content});
+      await this.verify();
+      await stream.close();
+    } catch (e) {
+      try { await stream.abort(); } catch { /* Stream is already closed. */ }
+      throw e;
+    }
+    const info = await this.handle.getFile();
+    if (info.size !== this.bytes + content.length) throw new Error('CSV 寫入後大小不符，請檢查檔案。');
+    this.modified = info.lastModified;
+    this.bytes = info.size;
+    this.rows++;
+  }
+}
+
+async function createLog(dir, number, firstLine) {
+  if (number > 99999) throw new Error('已達 LOG99999.CSV，請另選資料夾。');
+  const name = fileName(number);
+  async function create() {
+    try {
+      await dir.getFileHandle(name);
+      throw new Error(name + ' 已存在。請重新開始記錄以取得新檔號。');
+    } catch (e) {
+      if (e.name !== 'NotFoundError') throw e;
+    }
+    const file = new CsvFile(await dir.getFileHandle(name, {create: true}));
+    await file.append(firstLine);
+    return file;
+  }
+  // File System Access has no O_EXCL. Serialize the existence check, creation
+  // and first commit across cooperating tabs, including two identical copies.
+  return navigator.locks ? navigator.locks.request('picolog-create-' + name, create) : create();
+}
+
+class Recording {
+  constructor(dir, number, last) {
+    this.dir = dir;
+    this.number = number;
+    this.last = last;
+    this.sample = this.total = 0;
+    this.file = null;
+    this.line = '';
+    this.reason = '';
+  }
+  async capture(s, elapsed) {
+    this.sample += elapsed;
+    this.reason = skipReason(s, this.last);
+    if (this.reason) return;
+    const line = csvLine(s, this.sample);
+    if (!this.file || this.file.rows >= ROW_LIMIT) {
+      await this.file?.verify();
+      this.file = await createLog(this.dir, this.number, line);
+      this.number++;
+    } else {
+      await this.file.append(line);
+    }
+    this.total++;
+    this.line = line;
+    this.last = {boot: s.execution.boot, stamp: s.runtime.lastModbusSuccess};
+  }
+}
+
+// Advance a fixed one-second clock. After a late wakeup only one fresh query
+// is allowed, leaving gaps in the CSV sample sequence just like loggerTick().
+class SampleClock {
+  constructor(now) { this.tick = now; }
+  advance(now) {
+    const elapsed = Math.floor((now - this.tick) / 1000);
+    if (elapsed <= 0) return 0;
+    this.tick += elapsed * 1000;
+    return elapsed;
+  }
+}
+</script>
+<script id="names">
+const DESCRIPTIONS = [
+  "取樣序號",
+  "A 開機毫秒數",
+  "B 本地時間",
+  "時鐘有效",
+  "A 控制就緒",
+  "A 開機識別",
+  "R300 · 計數",
+  "R301 · 系統模式（1 待機、2 自動、3 除霜、4 編輯）",
+  "R306 · 目標庫溫 °C",
+  "R303＋304 · 合併故障值（32 位元）",
+  "R308 · 內風機狀態",
+  "R309 · 內風機轉速命令",
+  "R310 · 內風機轉速回授",
+  "R311 · 外風機狀態",
+  "R312 · 外風機轉速命令",
+  "R313 · 外風機轉速回授",
+  "R314 · 壓縮機狀態",
+  "R315 · 壓縮機轉速命令",
+  "R316 · 壓縮機轉速回授",
+  "R317 · EEV 狀態",
+  "R319 · EEV 目前開度",
+  "R320 · 環境溫度 °C",
+  "R321 · 庫溫 1 °C",
+  "R322 · 庫溫 2 °C",
+  "R323 · 回風溫度 °C",
+  "R324 · 蒸發器溫度 °C",
+  "R325 · 液管溫度 °C",
+  "R326 · 膨脹閥出口溫度 °C",
+  "R327 · 吸氣溫度 °C",
+  "R327−326 · 控制 Pico 計算過熱度 K",
+  "R328 · 排氣溫度 °C",
+  "R329 · 門框溫度 °C",
+  "R330 · SHT 溫度 °C",
+  "R331 · SHT 濕度 %",
+  "R333 · 高壓",
+  "R334 · 低壓",
+  "R335 · 門 1 原始訊號",
+  "R336 · 門 2 原始訊號",
+  "R337 · 內風機繼電器",
+  "R338 · 外風機繼電器",
+  "R339 · 除霜繼電器 1",
+  "R340 · 除霜繼電器 2",
+  "R341 · 除霧繼電器",
+  "R342 · 燈管 1 繼電器",
+  "R343 · 燈管 2 繼電器（原接液管電磁閥）",
+  "R344 · 四方閥繼電器",
+  "R345 · 故障繼電器",
+  "R350 · 上位機控制",
+  "R302 · 告警位元",
+  "R303 · 故障位元（低 16 位）",
+  "R304 · 故障位元（高 16 位）",
+  "R305 · 開關機",
+  "R307 · 原始值（報錯碼／強制除霜，定義待確認）",
+  "R318 · EEV 設定開度",
+  "R332 · 露點溫度 °C",
+  "R347 · 壓縮機過載訊號",
+  "R351 · 壓縮機目前轉速命令",
+  "R352 · 壓縮機基板通訊成功率（原值）",
+  "R353 · SHT 通訊成功率（原值）",
+  "R354 · I/O 板目前過熱度 K",
+  "EEV 目前要求開度",
+  "控制板保護狀態",
+  "本週期開門次數",
+  "門 1 前次狀態",
+  "門 2 前次狀態",
+  "除霜剩餘毫秒",
+  "除霜倒數時",
+  "除霜倒數分",
+  "除霜倒數秒",
+  "累計開門時間",
+  "熱負載預測初始化",
+  "熱負載模式偵測到開門",
+  "熱負載開門次數",
+  "開門補償剩餘秒數",
+  "熱負載狀態：0預測／1低載／2全載",
+  "開門補償中",
+  "主流程計時基準 ms",
+  "資料更新計時基準 ms",
+  "啟動計時 ms",
+  "控制計時 ms",
+  "加熱開始時間 ms",
+  "加熱結束時間 ms",
+  "除霜恢復時間 ms",
+  "除霜週期起點 ms",
+  "上次調整 EEV 時間 ms",
+  "外風機異常處理計時 ms",
+  "壓縮機調速計時 ms",
+  "保護後壓縮機最高轉速",
+  "熱負載預測計時 ms",
+  "流程：0啟動／1製冷／2除霜",
+  "首次進入啟動流程",
+  "內風機運轉許可",
+  "除霜已初始化",
+  "除霜階段：0加熱／2滴水",
+  "偵測到外風機異常",
+  "外風機已進入重啟階段",
+  "外風機前次狀態",
+  "外風機運轉需求",
+  "排氣保護冷卻旗標",
+  "最近一次壓縮機異常時間 ms",
+  "Error16 保護狀態",
+  "第一次預冷旗標",
+  "最近一次 Modbus 讀取成功",
+  "已取得 Modbus 資料",
+  "最近一次成功讀取時間 ms",
+  "過熱度定義",
+  "膨脹閥驅動頻率",
+  "EEV 最大開度 %",
+  "EEV 最小開度 %",
+  "初始開度",
+  "初始開度維持時間",
+  "區間偵測秒數",
+  "過熱度控制下限 K",
+  "過熱度控制上限 K",
+  "過熱度差值 1",
+  "過熱度差值 2",
+  "過熱度差值 3",
+  "過熱度調整步數 1",
+  "過熱度調整步數 2",
+  "過熱度調整步數 3",
+  "除霜閥件開度 %",
+  "閥控制模式（0 手動、1 自動）",
+  "手動模式閥開度 %",
+  "最小開度模式 %",
+  "壓縮機控制板種類",
+  "壓縮機排氣高溫警報設定 °C",
+  "露點補償溫度 °C",
+  "最小除霜間隔（分）",
+  "除霜時間（秒）",
+  "結束除霜盤管溫度 °C",
+  "滴水時間（分）",
+  "全速條件溫差 °C",
+  "PI 區條件溫差 °C",
+  "關機條件溫差 °C",
+  "壓縮機最大轉速",
+  "壓縮機最小轉速",
+  "壓縮機全速區轉速",
+  "壓縮機除霜轉速 RPS",
+  "壓縮機除霜停機溫度 °C",
+  "壓縮機降頻溫度 °C",
+  "降頻 PI 更新間隔（秒）",
+  "除霜模式"
+];
+</script>
+<script id="plot">
+'use strict';
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+function hms(date) {
+  return [date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(':');
+}
+const series = ['storageTemperature1', 'storageTemperature2', 'evapCoilTemperature', 'returnAirTemperature'];
+const colors = Array.from(document.querySelectorAll('.metrics>div'), el => el.style.getPropertyValue('--series'));
+const sensors = Array.from(document.querySelectorAll('.metrics span'), el => el.textContent);
+const plot = $('chart'), ctx = plot.getContext('2d');
+let span = 60, samples = [], pointer = null;
+function addPoint(time, values) {
+  samples.push({time, values});
+  while (samples.length > 1000 || samples[0].time < time - 900000) samples.shift();
+}
+
+function draw() {
+  const w = plot.clientWidth, h = plot.clientHeight, scale = window.devicePixelRatio || 1;
+  if (w < 60 || h < 50) return;
+  if (plot.width !== Math.round(w*scale) || plot.height !== Math.round(h*scale)) {
+    plot.width = Math.round(w*scale);
+    plot.height = Math.round(h*scale);
+  }
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,w,h);
+  const end = samples.at(-1)?.time || Date.now(), start = end - span * 1000;
+  const points = samples.filter(p => p.time >= start && p.time <= end);
+  const valid = points.flatMap(p => p.values).filter(Number.isFinite);
+  $('empty').hidden = valid.length > 0;
+  $('tip').hidden = true;
+  const min = valid.length ? Math.min(...valid) : -30, max = valid.length ? Math.max(...valid) : 10;
+  const step = Math.max(1, Math.ceil((max - min + (valid.length ? 1 : 0)) / 4));
+  const high = Math.round((min + max)/2) + 2*step;
+  const left = min < -99 || max > 999 ? 44 : 33, right = w - 8, top = 12, bottom = h - 28;
+  const x = time => left + (time - start) / (end - start) * (right - left);
+  const y = v => top + (high - v) / (4 * step) * (bottom - top);
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillStyle = '#8192a4';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3,4]);
+  ctx.strokeStyle = '#26313c';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.beginPath();
+  for (let i=0; i<=4; i++) {
+    const label = high - i * step, py = Math.round(y(label)) + .5;
+    ctx.fillText(label, left - 9, py);
+    ctx.moveTo(left,py); ctx.lineTo(right,py);
+  }
+  const slices = w < 460 ? 3 : 6;
+  for (let i=0; i<=slices; i++) {
+    const t = start + (end - start)*i/slices, px = Math.round(x(t)) + .5;
+    ctx.moveTo(px,top); ctx.lineTo(px,bottom);
+    ctx.textAlign = i === 0 ? 'left' : i === slices ? 'right' : 'center';
+    const seconds = span * (1-i/slices);
+    const text = samples.length ? hms(new Date(t)) :
+      i === slices ? '現在' : '−' + Math.floor(Math.round(seconds)/60) + ':' + pad(Math.round(seconds)%60);
+    ctx.fillText(text,px,h-8);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (!valid.length) return;
+  for (let j=0; j<4; j++) {
+    ctx.lineWidth = 1.9;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = ctx.fillStyle = colors[j];
+    ctx.beginPath();
+    let prev = null;
+    for (const p of points) {
+      const v = p.values[j];
+      if (!Number.isFinite(v)) { prev = null; continue; }
+      const px = x(p.time), py = y(v);
+      if (!prev || p.time - prev.time > 1800) {
+        ctx.moveTo(px,py); ctx.lineTo(px+.1,py);
+        ctx.fillRect(px-1,py-1,2,2);
+      } else ctx.lineTo(px,py);
+      prev = p;
+    }
+    ctx.stroke();
+    if (prev) {
+      ctx.beginPath();
+      ctx.arc(x(prev.time), y(prev.values[j]), 3, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+  if (pointer === null || pointer < left || pointer > right) return;
+  const hit = points.reduce((a,b) => Math.abs(x(a.time)-pointer) < Math.abs(x(b.time)-pointer) ? a : b);
+  if (Math.abs(x(hit.time) - pointer) > Math.max(10, (right-left)/span)) return;
+  ctx.lineWidth = 1; ctx.strokeStyle = '#708193';
+  ctx.beginPath(); ctx.moveTo(x(hit.time),top); ctx.lineTo(x(hit.time),bottom); ctx.stroke();
+  $('tip').textContent = hms(new Date(hit.time)) + '\n' +
+    sensors.map((name,j) => name + '  ' + (Number.isFinite(hit.values[j]) ? hit.values[j].toFixed(1)+' °C' : '—')).join('\n');
+  $('tip').hidden = false;
+  $('tip').style.left = Math.max(0,pointer + 150 < w ? pointer + 12 : pointer - 148) + 'px';
+}
+
+new ResizeObserver(draw).observe(plot);
+plot.addEventListener('pointermove', e => { pointer = e.offsetX; draw(); });
+plot.addEventListener('pointerleave', () => { pointer = null; draw(); });
+for (const button of document.querySelectorAll('[data-min]')) {
+  button.onclick = () => {
+    document.querySelector('.range [aria-pressed=true]').setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+    span = Number(button.dataset.min) * 60;
+    draw();
+  };
+}
+for (const size of [6,13,8,21,30,15,24,11,6]) {
+  const bar = document.createElement('i');
+  bar.style.height = size + 'px';
+  document.querySelector('.signal').append(bar);
+}
+</script>
+<script id="app">
+'use strict';
+const supported = Boolean(navigator.serial && window.showDirectoryPicker);
+const supportNote = '請用 Windows 桌面版 Chrome 或 Edge 直接開啟這個 HTML 檔，並允許存取序列埠和資料夾。';
+let board = null, connecting = false, choosing = false, preparing = false, directory = null;
+let recording = null, stopping = null, wake = null;
+let tickTimer, sampler, busy = null, demoTimer = null, demoPoint = 0;
+let dataIssue = '', fileStatus = '', fileTone = '';
+
+function set(id, text, tone = '') {
+  const el = $(id);
+  el.textContent = text;
+  el.className = (el.classList.contains('pill') ? 'pill ' : '') + tone;
+}
+function button(id, title, icon, disabled, type = '') {
+  const el = $(id);
+  el.disabled = disabled;
+  el.querySelector('span').textContent = title;
+  if (icon) el.querySelector('use').setAttribute('href','#'+icon);
+  el.classList.toggle('primary', type === 'primary');
+  el.classList.toggle('stop', type === 'stop');
+}
+function banner(text = '', tone = '') {
+  set('alert', text, tone);
+  $('alert').hidden = !text;
+}
+function eventLine(text, tone = '') {
+  const row = document.createElement('div');
+  row.className = 'entry ' + tone;
+  const time = document.createElement('time');
+  time.textContent = hms(new Date());
+  const span = document.createElement('span');
+  span.textContent = text;
+  row.append(time,span);
+  $('events').prepend(row);
+  if ($('events').childElementCount > 120) $('events').lastElementChild.remove();
+}
+function report(text) { banner(text); eventLine(text, 'error'); }
+function diskError(e) {
+  return ({
+    NotAllowedError: '沒有寫入權限，請重新選擇資料夾並允許編輯。',
+    NoModificationAllowedError: '檔案已鎖定，請關閉使用這份 CSV 的程式。',
+    NotFoundError: '找不到檔案或資料夾，請檢查儲存裝置。',
+    QuotaExceededError: '儲存空間不足，請選擇其他磁碟。',
+    AbortError: '瀏覽器取消了寫入，請檢查檔案與資料夾權限。',
+    TypeMismatchError: '檔名與現有資料夾衝突，請另選資料夾。'
+  })[e.name] || e.message;
+}
+function controls() {
+  const demo = demoTimer !== null;
+  document.body.classList.toggle('online', !!board || demo);
+  set('link', demo ? '模擬中' : connecting ? '連線處理中' : board ? '已連線' : '未連線',
+    demo ? 'warn' : board ? 'good' : '');
+  button('preview', demo ? '退出預覽' : '模擬預覽', demo ? 'cross' : 'play',
+    !!board || connecting || choosing || preparing || !!recording);
+  $('preview').setAttribute('aria-pressed', String(demo));
+  button('connect', demo ? '退出模擬預覽' : board ? '中斷連線' : connecting ? '處理中…' : '連接面板 B',
+    demo ? 'cross' : 'usb', !demo && (!supported || connecting || choosing || preparing || !!recording),
+    board || demo ? '' : 'primary');
+  button('folder', directory?.name || '選擇資料夾', 'folderIcon',
+    demo || !supported || choosing || preparing || connecting || !!recording);
+  $('folder').title = directory ? '變更資料夾 · ' + directory.name : '選擇資料夾';
+  $('folderHint').textContent = demo ? '預覽不會寫入檔案。' : recording ? '記錄期間請保持網頁開啟。' :
+    directory ? '從資料夾中最大的檔號接續新檔。' : '收到第一筆有效資料後建立 CSV。';
+  button('start', stopping ? '正在關檔…' : recording ? '停止並關檔' : preparing ? '掃描資料夾…' : '開始記錄',
+    recording ? 'stop' : 'record', !!stopping || preparing || choosing || (!recording && (!board || !directory || connecting)),
+    recording ? 'stop' : 'primary');
+  set('state', stopping ? '關檔中' : preparing ? '準備中' : recording ?
+      (recording.reason || (!recording.total ? '等待有效資料' : '記錄中')) : (fileStatus || '尚未開始'),
+    stopping || preparing ? '' : recording ? (recording.reason ? 'warn' : 'good') : fileTone);
+}
+
+function live(s, message, demo = false) {
+  const reason = message || (s ? skipReason(s, null) : '');
+  if (!demo && reason !== dataIssue) {
+    if (reason) eventLine(reason + '，等待下一筆有效資料。', 'warn');
+    else eventLine('已恢復接收有效資料。');
+    dataIssue = reason;
+  }
+  const values = series.map(key => !reason ? s?.modbus?.[key] : null);
+  values.forEach((value,j) => set('t'+j, Number.isFinite(value) ? value.toFixed(1) : '—'));
+  set('bus', !s && !message ? '—' : reason ? (message ? '逾時' : s?.execution?.controllerOnline === false ?
+    'A 離線' : '無效') : '正常', !s && !message ? '' : reason ? 'warn' : 'good');
+  const local = boardTime(s);
+  set('rtc', !s ? '—' : local ? local.slice(11) : '無效', s && !local ? 'warn' : '');
+  $('rtc').title = demo && s ? '模擬時間' : local || (s ? '本地時間將留空' : '');
+  const sd = s?.logger;
+  set('card', !sd ? '—' : sd.failed ? '無法記錄' : sd.recording ? '記錄中' : sd.closed ? '已關檔' : '待機',
+      sd?.recording ? 'good' : sd?.failed ? 'warn' : '');
+  $('card').title = sd?.failed ? '不影響電腦記錄' : sd?.filename || '';
+  $('waiting').textContent = !s && !message ? '等待面板 B 連線' : reason || '等待溫度資料';
+  if (s || message) addPoint(Date.now(), values);
+  draw();
+}
+function clearLive() {
+  samples = [];
+  live(null, '', true);
+  dataIssue = '';
+}
+function counters(run) {
+  const seconds = run?.sample || 0, total = run?.total || 0, rows = run?.file?.rows || 0;
+  set('duration', [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60].map(pad).join(':'));
+  set('total', total.toLocaleString('en-US'));
+  set('skipped', (seconds - total).toLocaleString('en-US'), seconds > total ? 'warn' : '');
+  set('filename', run?.file?.handle.name || '尚未建立檔案');
+  set('rows', rows.toLocaleString('en-US'));
+  $('progress').value = rows;
+}
+const latestTable = $('written').querySelector('table');
+const recentFields = ['sample','localTime','modbus.storageTemperature1','modbus.storageTemperature2',
+ 'modbus.cpDischargeTemperature','modbus.compressorSpeedFeedback','modbus.eevOpening','modbus.errorCode']
+ .map(key => COLUMNS.indexOf(key));
+let lastCells = [];
+function rowOf(values) {
+  const row = document.createElement('tr');
+  for (const value of values) row.insertCell().textContent = value || '—';
+  return row;
+}
+function showLine(line) {
+  lastCells = line ? line.slice(0,-2).split(',') : [];
+  const body = latestTable.tBodies[0];
+  if (line) {
+    body.prepend(rowOf(recentFields.map(i => lastCells[i].replace('T',' '))));
+    if (body.rows.length > 30) body.deleteRow(-1);
+  } else body.replaceChildren();
+  latestTable.hidden = !line;
+  $('none').hidden = !!line;
+  if ($('columns').open) updateColumns();
+}
+function updateColumns() {
+  const search = $('query').value.trim().toLowerCase();
+  const rows = [];
+  COLUMNS.forEach((name, i) => {
+    if ((name + ' ' + DESCRIPTIONS[i]).toLowerCase().includes(search)) {
+      rows.push(rowOf([i+1, name, DESCRIPTIONS[i], lastCells[i]]));
+    }
+  });
+  $('matches').textContent = rows.length + ' / ' + COLUMNS.length;
+  $('data').replaceChildren(...rows);
+}
+$('fields').onclick = () => {
+  $('query').value = '';
+  updateColumns();
+  $('columns').showModal();
+  $('query').focus();
+};
+$('query').oninput = updateColumns;
+$('help').onclick = () => $('guide').showModal();
+document.querySelectorAll('.dismiss').forEach(b => b.onclick = () => b.closest('dialog').close());
+for (const id of ['activity','recent']) {
+  $(id).onclick = () => {
+    $('activity').setAttribute('aria-pressed', String(id === 'activity'));
+    $('recent').setAttribute('aria-pressed', String(id === 'recent'));
+    $('events').hidden = id === 'recent';
+    $('written').hidden = id === 'activity';
+  };
+}
+
+async function keepAwake() {
+  if (!navigator.wakeLock || document.hidden || !recording || stopping || wake) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!recording || stopping || wake) return void lock.release().catch(() => {});
+    wake = lock;
+    lock.onrelease = () => { if (wake === lock) wake = null; };
+  } catch { /* System power settings may override the request. */ }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!recording) return;
+  if (document.hidden) eventLine('分頁已切到背景。若瀏覽器暫停或電腦睡眠，錯過的資料不會補寫。', 'warn');
+  else keepAwake();
+});
+window.addEventListener('beforeunload', e => {
+  if (recording) { e.preventDefault(); e.returnValue = true; }
+});
+
+function schedule() {
+  clearTimeout(tickTimer);
+  if (!board || busy || stopping) return;
+  tickTimer = setTimeout(poll, Math.max(1, Math.ceil(sampler.tick + 1000 - performance.now())));
+}
+async function receive(source, run, elapsed) {
+  let s = null, message = '';
+  try {
+    s = await source.snapshot();
+  } catch (e) {
+    if (source !== board) return;
+    if (e.name !== 'TimeoutError') { disconnected(source, e); return; }
+    message = '面板 B 回覆逾時';
+  }
+  if (source !== board) return;
+  live(s, message);
+  if (!run) return; // A preview requested before Start is never written.
+  if (elapsed > 1) eventLine('錯過 ' + (elapsed-1) + ' 個取樣時間，序號將保留缺口。', 'warn');
+  const priorFile = run.file, priorReason = run.reason;
+  await run.capture(s,elapsed);
+  if (!run.reason) {
+    if (run.file !== priorFile) eventLine('已建立 ' + run.file.handle.name + '，第一筆資料已寫入。');
+    showLine(run.line);
+  } else if (run.reason !== priorReason && run.reason === '重複取樣') {
+    eventLine('略過與上一筆相同的 Modbus 資料。','warn');
+  }
+  counters(run);
+  controls();
+}
+function poll() {
+  if (!board || busy || stopping) return;
+  const elapsed = sampler.advance(performance.now());
+  if (!elapsed) return schedule();
+  const source = board, run = recording;
+  busy = receive(source, run, elapsed).catch(e => {
+    if (run) run.failure = diskError(e);
+    else report(e.message);
+  }).finally(() => {
+    busy = null;
+    if (run?.failure) finish();
+    else schedule();
+  });
+}
+async function start() {
+  const source = board;
+  if (!directory || !source || recording || preparing) return;
+  preparing = true; controls(); banner();
+  try {
+    if (directory.requestPermission && await directory.requestPermission({mode:'readwrite'}) !== 'granted') {
+      throw new Error('請允許編輯記錄資料夾。');
+    }
+    const number = await nextNumber(directory);
+    if (source !== board) return;
+    recording = new Recording(directory, number, source.last);
+    sampler = new SampleClock(performance.now());
+    counters(recording); showLine('');
+    eventLine('開始記錄到「' + directory.name + '」。第一筆有效資料將寫入 ' + fileName(number) + '。');
+    keepAwake();
+    schedule();
+  } catch (e) { report(diskError(e)); }
+  finally { preparing = false; controls(); }
+}
+function finish() {
+  if (!recording || stopping) return stopping;
+  clearTimeout(tickTimer);
+  const run = recording;
+  stopping = (async () => {
+    await busy;
+    if (!run.failure) {
+      try { await run.file?.verify(); }
+      catch (e) { run.failure = diskError(e); }
+    }
+    if (wake) { wake.release().catch(() => {}); wake = null; }
+    if (board) board.last = run.last;
+    counters(run);
+    recording = null;
+    fileStatus = run.failure ? '寫入異常' : '已停止';
+    fileTone = run.failure ? 'error' : '';
+    if (run.failure) report('已停止記錄。' + run.failure + ' 已確認寫入 ' + run.total + ' 筆。');
+    else eventLine(run.total ? '電腦記錄已關檔，共寫入 ' + run.total + ' 筆，缺 ' + (run.sample-run.total) + ' 筆。' :
+      '記錄已停止，未收到有效資料，沒有建立檔案。');
+    stopping = null;
+    controls(); schedule();
+  })();
+  controls();
+  return stopping;
+}
+$('start').onclick = () => recording ? finish() : start();
+
+function disconnected(source, e) {
+  if (source !== board) return;
+  board = null;
+  clearTimeout(tickTimer);
+  clearLive();
+  if (e) report(e.message + '。請重新連接面板 B。');
+  else eventLine('已中斷與面板 B 的連線。');
+  finish();
+  connecting = true;
+  controls();
+  source.close().finally(() => { connecting = false; controls(); });
+}
+$('connect').onclick = async () => {
+  if (demoTimer !== null) return preview();
+  if (board) return disconnected(board);
+  connecting = true; controls(); banner();
+  let source;
+  try {
+    const port = await navigator.serial.requestPort();
+    source = new BoardPort(port, e => disconnected(source,e));
+    await source.open();
+    const s = await source.snapshot(3500);
+    if (source.closing) throw new Error('面板 B 已中斷連線。');
+    board = source;
+    eventLine('面板 B 已連線，正在讀取即時資料。');
+    live(s, '');
+    sampler = new SampleClock(performance.now());
+    schedule();
+  } catch (e) {
+    await source?.close();
+    if (e.name !== 'NotFoundError' && e.name !== 'AbortError') {
+      report(e.name === 'TimeoutError' ? '未收到雙 Pico 面板 B 的快照。請確認連接的是 B 板的 COM 埠。' : e.message);
+    }
+  } finally { connecting = false; controls(); }
+};
+$('folder').onclick = async () => {
+  choosing = true; controls(); banner();
+  try {
+    const dir = await showDirectoryPicker({mode:'readwrite', id:'pico-logs'});
+    directory = dir;
+    eventLine('已選擇電腦資料夾「' + dir.name + '」。');
+  } catch (e) {
+    if (e.name !== 'AbortError') report(diskError(e));
+  } finally { choosing = false; controls(); }
+};
+
+// Isolated display demo, with no port, Recording instance, or file operations.
+function demoValues(n) {
+  const cycle = Math.sin(n/18) * 1.25 + .19 * Math.cos(n/3.1) + .1 * Math.sin(n/1.7);
+  return [-23.5+cycle, -20+cycle*.6+.55*Math.sin(n/6), -29+cycle*1.2-.5*Math.cos(n/4), -17+cycle*.8+.5*Math.sin(n/8)];
+}
+function demoLive() {
+  const values = demoValues(++demoPoint);
+  live({execution:{boot:1}, runtime:{lastModbusSuccess:demoPoint}, uptimeMs:demoPoint, modbusFresh:true,
+    modbus:Object.fromEntries(series.map((name,i) => [name,values[i]])),
+    clock:{valid:true,localTime:'2000-01-01T'+hms(new Date())}, logger:{recording:true}}, '', true);
+}
+function preview() {
+  if (board || recording || connecting) return;
+  if (demoTimer !== null) {
+    clearInterval(demoTimer); demoTimer = null;
+    clearLive();
+    banner(supported ? '' : supportNote);
+  } else {
+    const end = Date.now();
+    samples = []; demoPoint = 900;
+    for (let i=1;i<=900;i++) addPoint(end-(901-i)*1000,demoValues(i));
+    demoLive();
+    demoTimer = setInterval(demoLive,1000);
+    banner('模擬預覽中。溫度和裝置狀態為範例，沒有連接硬體，也不會寫入檔案。','warn');
+  }
+  controls();
+}
+$('preview').onclick = preview;
+if (!supported) banner(supportNote);
+eventLine('請用 USB 連接面板 B，再選擇對應的 COM 連接埠。');
+controls();
+draw();
+</script>
+</body></html>
